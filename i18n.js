@@ -29,7 +29,7 @@ base['Quellen: Nasdaq, State Street (SPY), TradingView und Yahoo Finance. Die Su
 };
 let lang='de';const codes=['de','en','es','ar','ru'];const src=new WeakMap(),out=new WeakMap(),asrc=new WeakMap(),aout=new WeakMap();
 function tr(s){if(lang==='de')return s;let entries=Object.keys(base).sort((a,b)=>b.length-a.length);for(const k of entries)if(s.indexOf(k)>=0)s=s.split(k).join(base[k][codes.indexOf(lang)-1]);return s;}
-function node(n){let v=n.nodeValue;if(!v||!v.trim())return;let b=out.get(n)===v?src.get(n):v;src.set(n,b);let t=tr(b);if(t!==v)n.nodeValue=t;out.set(n,t);}
+function node(n){if(n.parentElement&&/^(SCRIPT|STYLE|NOSCRIPT)$/i.test(n.parentElement.tagName))return;let v=n.nodeValue;if(!v||!v.trim())return;let b=out.get(n)===v?src.get(n):v;src.set(n,b);let t=tr(b);if(t!==v)n.nodeValue=t;out.set(n,t);}
 function attr(e,k){let v=e.getAttribute(k);if(!v)return;let s=asrc.get(e)||{},o=aout.get(e)||{};let b=o[k]===v?s[k]:v;s[k]=b;let t=tr(b);if(t!==v)e.setAttribute(k,t);o[k]=t;asrc.set(e,s);aout.set(e,o);}
 function scan(root){if(root.nodeType===3){node(root);return;}if(root.nodeType!==1&&root!==document)return;if(root.nodeType===1)['aria-label','title','placeholder','alt'].forEach(k=>attr(root,k));let w=document.createTreeWalker(root,NodeFilter.SHOW_TEXT),n;while(n=w.nextNode())node(n);if(root.querySelectorAll)root.querySelectorAll('[aria-label],[title],[placeholder],[alt]').forEach(e=>['aria-label','title','placeholder','alt'].forEach(k=>attr(e,k)));}
 function apply(){document.documentElement.lang=lang;document.documentElement.dir=lang==='ar'?'rtl':'ltr';scan(document);let s=document.getElementById('mwLanguage');if(s)s.value=lang;}
