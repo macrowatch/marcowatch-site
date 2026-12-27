@@ -3031,10 +3031,13 @@ refresh();
   function paintRateForecast(){
     var host=document.getElementById('cbRateForecastTable');
     if(!host)return;
-    var rows=forecast&&Array.isArray(forecast.rows)?forecast.rows:[];\n    var info=document.getElementById('cbRateForecastMeta');\n    if(info)info.textContent=forecast&&forecast.updatedAt?' · Datenstand '+new Date(forecast.updatedAt).toLocaleString('de-DE')+(forecast.source?' · '+forecast.source:'')+(forecast.attribution?' · '+forecast.attribution:''):' · Marktdaten werden geladen';
+    var rows=forecast&&Array.isArray(forecast.rows)?forecast.rows:[];
+    var info=document.getElementById('cbRateForecastMeta');
+    if(info)info.textContent=forecast&&forecast.updatedAt?' · Datenstand '+new Date(forecast.updatedAt).toLocaleString('de-DE')+(forecast.source?' · '+forecast.source:'')+(forecast.attribution?' · '+forecast.attribution:''):' · Marktdaten werden geladen';
     var quarters=[];
     var now=new Date();
-    var startYear=now.getFullYear(), startQ=Math.floor(now.getMonth()/3)+2;\n    if(startQ>4){startQ=1;startYear++;}
+    var startYear=now.getFullYear(), startQ=Math.floor(now.getMonth()/3)+2;
+    if(startQ>4){startQ=1;startYear++;}
     for(var i=0;i<4;i++){var absolute=startQ+i,q=absolute%4+1,y=startYear+Math.floor(absolute/4);quarters.push({key:y+'-Q'+q,label:'Q'+q+' '+y});}
     var html='<table><thead><tr><th>Land / Quelle</th>'+quarters.map(function(q){return '<th>'+q.label+'</th>';}).join('')+'</tr></thead><tbody>';
     [{id:'USA',name:'USA · Fed-Funds-Futures'},{id:'EUR',name:'Eurozone'},{id:'JPN',name:'Japan'},{id:'GBR',name:'UK'}].forEach(function(country){
