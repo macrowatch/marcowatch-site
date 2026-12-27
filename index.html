@@ -2998,9 +2998,7 @@ refresh();
       table.innerHTML=originalTable;
       if(meta)meta.textContent=originalMeta;
       if(dlgBody)dlgBody.innerHTML=originalDlg;
-      if(title)title.textContent=originalTitle;
-      var dialogTitle=document.getElementById('cbHmTitle');
-      if(dialogTitle)dialogTitle.firstChild.textContent=originalTitle||'Zentralbank-Bilanzen · volle Historie ';
+      if(title&&title.firstChild)title.firstChild.textContent=originalTitle||'Zentralbank-Bilanzen · volle Historie ';
       if(count)count.textContent='';
       return;
     }
@@ -3012,9 +3010,7 @@ refresh();
     table.innerHTML=grid(policy,false);
     if(meta)meta.textContent='BIS WS_CBPOL · '+monthsOf(policy).length+' Monate · Fed, EZB, BoJ und BoE · grün = Erhöhung, gelb = unverändert, rot = Senkung';
     if(dlgBody)dlgBody.innerHTML=grid(policy,true);
-    if(title)title.textContent='Leitzinsentscheidungen · volle Historie';
-    var dialogTitle=document.getElementById('cbHmTitle');
-    if(dialogTitle)dialogTitle.firstChild.textContent='Leitzinsentscheidungen · volle Historie ';
+    if(title&&title.firstChild)title.firstChild.textContent='Leitzinsentscheidungen · volle Historie ';
     if(count)count.textContent='('+monthsOf(policy).length+' Monate · '+policy.rows.length+' Zentralbanken)';
   }
   function loadPolicy(){
