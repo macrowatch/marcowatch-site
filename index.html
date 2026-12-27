@@ -2926,7 +2926,7 @@ refresh();
     <h3>Markterwartung · kommende Quartale</h3>
     <p class="hm-policy-note">Wahrscheinlichkeiten für erwartete Leitzins-Zielkorridore. Nicht verfügbare Länder bleiben leer.</p>
     <div id="cbRateForecastTable">—</div>
-    <p class="hm-policy-note">USA: <a href="https://www.cmegroup.com/markets/interest-rates/cme-fedwatch-tool.html" target="_blank" rel="noopener">CME FedWatch</a></p>
+    <p class="hm-policy-note">USA: <a href="https://www.cmegroup.com/markets/interest-rates/cme-fedwatch-tool" target="_blank" rel="noopener">CME FedWatch</a></p>
   </div>
   <p class="hm-note">Monatliche Änderung der Bilanzsumme (Fed, BoJ, EZB, BoE). <b>Grün</b> = Ausweitung, <b>Gelb</b> = stabil, <b>Rot</b> = Schrumpfung. Klick öffnet die <b>volle Historie</b>.</p>
   <div class="hm-legend">
@@ -3034,17 +3034,22 @@ refresh();
     var rows=forecast&&Array.isArray(forecast.rows)?forecast.rows:[];
     var quarters=[];
     var now=new Date();
-    var startYear=now.getFullYear(), startQ=Math.floor(now.getMonth()/3);
-    for(var i=0;i<4;i++){var q=(startQ+i)%4+1,y=startYear+Math.floor((startQ+i)/4);quarters.push({key:y+'-Q'+q,label:'Q'+q+' '+y});}
+    var startYear=now.getFullYear(), startQ=Math.floor(now.getMonth()/3)+1;
+    for(var i=0;i<4;i++){var absolute=startQ+i,q=absolute%4+1,y=startYear+Math.floor(absolute/4);quarters.push({key:y+'-Q'+q,label:'Q'+q+' '+y});}
     var html='<table><thead><tr><th>Land / Quelle</th>'+quarters.map(function(q){return '<th>'+q.label+'</th>';}).join('')+'</tr></thead><tbody>';
     [{id:'USA',name:'USA · CME FedWatch'},{id:'EUR',name:'Eurozone'},{id:'JPN',name:'Japan'},{id:'GBR',name:'UK'}].forEach(function(country){
       var row=rows.find(function(r){return String(r.id||'').toUpperCase()===country.id;});
       html+='<tr><td>'+country.name+'</td>';
       quarters.forEach(function(q){
-        var v=row&&row.quarters&&row.quarters[q.key];
-        var pct=v&&Number.isFinite(Number(v.probability))?Number(v.probability):null;
-        var bg=pct===null?'transparent':(pct>=70?'#1b7a4a':pct>=40?'#c9a227':'#9f1239');
-        html+='<td class="hm-prob" style="background:'+bg+';color:'+(pct===null?'var(--muted)':'#fff')+'">'+(pct===null?'':pct.toFixed(1)+'%')+'</td>';
+        var v=row&&row.quarters&&row.quarters[q.key],pct=null,label='',bg='transparent',tip='';
+        if(v){
+          var opts=[{k:'hikeProbability',name:'Erhöhung',color:'#1b7a4a'},{k:'holdProbability',name:'Unverändert',color:'#c9a227'},{k:'cutProbability',name:'Senkung',color:'#c2410c'}];
+          var best=null;
+          opts.forEach(function(o){var n=Number(v[o.k]);if(Number.isFinite(n)&&n>=0&&(best===null||n>best.p)){best={p:n,name:o.name,color:o.color};}});
+          if(best){pct=best.p;label=best.name+' '+pct.toFixed(1)+'%';bg=best.color;tip=label+(v.expectedRate!=null?' · erwarteter Satz '+v.expectedRate+'%':'');}
+          else if(Number.isFinite(Number(v.probability))&&v.direction){pct=Number(v.probability);label=String(v.direction)+' '+pct.toFixed(1)+'%';bg=v.direction==='Erhöhung'?'#1b7a4a':v.direction==='Senkung'?'#c2410c':'#c9a227';tip=label;}
+        }
+        html+='<td class="hm-prob" title="'+esc(tip)+'" style="background:'+bg+';color:'+(pct===null?'var(--muted)':'#fff')+'">'+(pct===null?'':label)+'</td>';
       });
       html+='</tr>';
     });
