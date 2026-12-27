@@ -407,10 +407,10 @@ function paintChartDlg(){
     return;
   }
 
-  if(key==='repoMmfDual'||key==='repoVolDual'){
-    const rm=key==='repoMmfDual'?(window.__repoMmfMeta||{}):(window.__repoVolMeta||{});
-    let base=key==='repoMmfDual'?(rm.mmfTot||histories['USA-mmfTot']||[]):(rm.baseVol||histories['USA-repoTriVol']||[]);
-    let ov=rm.redPts&&rm.redPts.length?rm.redPts:(key==='repoMmfDual'?(rm.mmfRepo||histories['USA-mmfRepo']||[]):(rm.rateLine||histories['USA-repoTriRate']||[]));
+  if(key==='repoMmfDual'){
+    const rm=window.__repoMmfMeta||{};
+    let base=(rm.mmfTot||histories['USA-mmfTot']||[]).slice();
+    let ov=rm.redPts&&rm.redPts.length?rm.redPts:(rm.mmfRepo||histories['USA-mmfRepo']||[]);
     let gr=rm.greenPts||[];
     if(typeof filterByRange==='function'){
       const b2=filterByRange(base,range); if(b2.length) base=b2;
@@ -424,7 +424,19 @@ function paintChartDlg(){
       body.innerHTML=renderLineChart(base,{w:720,h:300,big:true})+'<div class="chart-tip-inline" id="chartDlgTip"></div>';
     }
     if(typeof bindBigChartHover==='function')bindBigChartHover(body);
-    if(meta)meta.textContent=(key==='repoMmfDual'?'MMF Total / Repo':'Repo Vol / Rate')+' · '+rLabel+' · '+base.length+(ov.length?('/'+ov.length):'')+' Punkte';
+    if(meta)meta.textContent='MMF Total / Repo · '+rLabel+' · '+base.length+(ov.length?('/'+ov.length):'')+' Punkte';
+    return;
+  }
+  if(key==='repoVolCombined'){
+    const rm=window.__repoVolMeta||{};
+    let base=(rm.baseVol||histories['USA-repoVolCombined']||[]).slice();
+    if(typeof filterByRange==='function'){
+      const b2=filterByRange(base,range); if(b2.length) base=b2;
+    }
+    if(!base.length){body.innerHTML='<div class="sparkempty">Keine kombinierten Repo-Volumendaten</div>';if(meta)meta.textContent='';return;}
+    body.innerHTML=renderLineChart(base,{w:720,h:300,big:true})+'<div class="chart-tip-inline" id="chartDlgTip"></div>';
+    if(typeof bindBigChartHover==='function')bindBigChartHover(body);
+    if(meta)meta.textContent='Tri-Party + GCF + DVP · USD Milliarden · NCCBR nicht enthalten · '+rLabel+' · '+base.length+' Punkte';
     return;
   }
   if(key==='sofrTenorDiff'){
@@ -804,17 +816,11 @@ function ensureRepoPage(){
       '<div class="sofr-fwd-meta" id="repoMmfMeta">Blau = MMF Total · Rot = MMF Repo / Overlay</div>'+
     '</div>'+
     '<div class="metric has-chart" id="repoVolPanel" style="grid-column:1/-1">'+
-      '<div class="name">Repo-Markt · Volumen & Konditionen</div>'+
+      '<div class="name">US Repo Market · Combined Transaction Volume</div>'+
       '<div class="value" id="repoVolValue">—</div>'+
-      '<div class="date" id="repoVolDate">OFR · Farben · Linien abwählbar</div>'+
-      '<div id="repoVolLegend"></div>'+
-      '<div class="sofr-fwd-bp" style="gap:8px;flex-wrap:wrap;margin:6px 0">'+
-        '<label style="font-size:12px">Rot-Overlay <select id="repoVolRed">'+repoCatOptions()+'</select></label>'+
-        '<label style="font-size:12px">Grün Diff A <select id="repoVolGa">'+repoCatOptions()+'</select></label>'+
-        '<label style="font-size:12px">− B <select id="repoVolGb">'+repoCatOptions()+'</select></label>'+
-      '</div>'+
-      '<div id="repoVolChart"></div>'+
-      '<div class="sofr-fwd-meta" id="repoVolMeta">Blau = TRI Volumen · Rot = TRI Satz / Overlay</div>'+
+      '<div class="date" id="repoVolDate">OFR · Tri-Party + GCF + DVP</div>
+      <div id="repoVolChart"></div>'+
+      '<div class="sofr-fwd-meta" id="repoVolMeta">Eine Linie = Tri-Party + GCF + DVP · USD Milliarden · NCCBR nicht enthalten</div>'+
     '</div>';
   return face;
 }
@@ -896,61 +902,23 @@ function paintRepoPage(){
   }
   if(meta)meta.textContent='BLAU=MMF Total · ROT='+secLabel+(ga&&gb?' · GRÜN=Diff':'');
 
-  const triVol=histories['USA-repoTriVol']||[];
-  const triRate=histories['USA-repoTriRate']||[];
-  const sofr=histories['USA-sofr']||[];
+  const combinedVol=histories['USA-repoVolCombined']||[];
   const vv=document.getElementById('repoVolValue');
   const vd=document.getElementById('repoVolDate');
   const vhost=document.getElementById('repoVolChart');
   const vmeta=document.getElementById('repoVolMeta');
-  const vleg=document.getElementById('repoVolLegend');
-  if(vv){
-    const tv=triVol.at(-1), tr=triRate.at(-1);
-    vv.textContent=(tv?fmt(tv.value)+'B':'—')+' · '+(tr?fmt(tr.value)+'%':'—');
-  }
-  if(vd)vd.textContent='TRI Overnight · Stand '+(triVol.at(-1)||{}).period;
-
-  const vShowBlue=getRepoToggle('macrowatch-repo-vol-blue', true);
-  const vShowSec=getRepoToggle('macrowatch-repo-vol-sec', true);
-  const vShowGreen=getRepoToggle('macrowatch-repo-vol-green', true);
-  const vRed=getRepoLS('macrowatch-repo-vol-red');
-  let vRedPts=vRed?(histories['USA-'+vRed]||[]):[];
-  const vga=getRepoLS('macrowatch-repo-vol-ga'), vgb=getRepoLS('macrowatch-repo-vol-gb');
-  let vGreen=[];
-  if(vga&&vgb) vGreen=alignRepoDiff(histories['USA-'+vga]||[], histories['USA-'+vgb]||[]);
-  const vSecLabel=vRed?(((REPO_PAGE_CATALOG.find(c=>c.key===vRed)||{}).label)||vRed):'TRI Overnight-Satz (%)';
-  const vSecPts=vRed?vRedPts:(triRate.length?triRate:sofr);
-
-  if(vleg){
-    const items=[
-      {color:'#3b82f6',label:'BLAU = TRI Repo-Volumen ($ Milliarden)',toggleId:'repoVolBlueTog',on:vShowBlue},
-      {color:'#ef4444',label:'ROT = '+vSecLabel,toggleId:'repoVolSecTog',on:vShowSec}
-    ];
-    if(vga&&vgb){
-      const la=((REPO_PAGE_CATALOG.find(c=>c.key===vga)||{}).label)||vga;
-      const lb=((REPO_PAGE_CATALOG.find(c=>c.key===vgb)||{}).label)||vgb;
-      items.push({color:'#22c55e',label:'GRÜN = Diff '+la+' − '+lb,toggleId:'repoVolGreenTog',on:vShowGreen});
-    }
-    vleg.innerHTML=repoLegendHtml(items);
-    bindRepoToggle('repoVolBlueTog','macrowatch-repo-vol-blue');
-    bindRepoToggle('repoVolSecTog','macrowatch-repo-vol-sec');
-    bindRepoToggle('repoVolGreenTog','macrowatch-repo-vol-green');
-  }
-
-  let baseVol=vShowBlue?(triVol.length?triVol.slice():(histories['USA-repoVolSum']||[]).slice()):[];
-  let rateLine=vShowSec?vSecPts.slice():[];
-  let vGr=vShowGreen?vGreen.slice():[];
-  if(!baseVol.length&&rateLine.length){baseVol=rateLine;rateLine=[];}
-  window.__repoVolMeta={redKey:vRed,ga:vga,gb:vgb,greenPts:vGr,baseVol,rateLine,redPts:rateLine};
-
+  const lastCombined=combinedVol.at(-1);
+  if(vv)vv.textContent=lastCombined?fmt(lastCombined.value)+'B':'—';
+  if(vd)vd.textContent='OFR · Tri-Party + GCF + DVP · Stand '+(lastCombined?lastCombined.period:'—');
+  window.__repoVolMeta={baseVol:combinedVol};
   if(vhost){
-    if(typeof renderDiffOverlayChart==='function'&&baseVol.length){
-      vhost.innerHTML='<div class="yield-chart-wrap" role="button" tabindex="0" data-chart="USA|repoVolDual|Repo Vol / Rate" title="Vergrößern">'+renderDiffOverlayChart(baseVol,rateLine,{w:360,h:180,greenPts:vGr})+'</div>';
-    }else if(typeof renderLineChart==='function'&&baseVol.length){
-      vhost.innerHTML='<div class="yield-chart-wrap" role="button" tabindex="0" data-chart="USA|repoVolDual|Repo" title="Vergrößern">'+renderLineChart(baseVol,{w:360,h:160})+'</div>';
-    }else vhost.innerHTML='<div class="sparkempty">Keine Linie aktiv</div>';
+    if(typeof renderLineChart==='function'&&combinedVol.length){
+      vhost.innerHTML='<div class="yield-chart-wrap" role="button" tabindex="0" data-chart="USA|repoVolCombined|Combined Repo Volume" title="Vergrößern">'+renderLineChart(combinedVol,{w:360,h:160})+'</div>';
+    }else{
+      vhost.innerHTML='<div class="sparkempty">Keine kombinierten Volumendaten</div>';
+    }
   }
-  if(vmeta)vmeta.textContent='BLAU=TRI Volumen · ROT='+vSecLabel+(vga&&vgb?' · GRÜN=Diff':'');
+  if(vmeta)vmeta.textContent='Eine Linie = Tri-Party + GCF + DVP · USD Milliarden · NCCBR nicht enthalten';
 }
 
 function paintDxy(){
