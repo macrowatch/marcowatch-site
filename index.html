@@ -2922,13 +2922,7 @@ refresh();
     <button type="button" data-hm-mode="policy">Leitzinsentscheidungen</button>
   </div>
   <button type="button" id="cbHmExpand" class="hm-expand-btn">Heatmap vergrößern</button>
-  <div id="cbRateForecast" class="hm-rate-forecast" aria-live="polite">
-    <h3>Markterwartung · kommende Quartale</h3>
-    <p class="hm-policy-note">Wahrscheinlichkeiten für erwartete Leitzins-Zielkorridore. Nicht verfügbare Länder bleiben leer.</p>
-    <div id="cbRateForecastTable">—</div>
-    <p class="hm-policy-note">USA-Daten: <a href="https://predictionmarketspicks.com/data/fed-odds-api" target="_blank" rel="noopener">PredictionMarketsPicks · Futures-Wahrscheinlichkeiten</a> (CC BY 4.0). <span id="cbRateForecastMeta"></span></p>
-  </div>
-  <p class="hm-note">Monatliche Änderung der Bilanzsumme (Fed, BoJ, EZB, BoE). <b>Grün</b> = Ausweitung, <b>Gelb</b> = stabil, <b>Rot</b> = Schrumpfung. Klick öffnet die <b>volle Historie</b>.</p>
+ <p class="hm-note">Monatliche Änderung der Bilanzsumme (Fed, BoJ, EZB, BoE). <b>Grün</b> = Ausweitung, <b>Gelb</b> = stabil, <b>Rot</b> = Schrumpfung. Klick öffnet die <b>volle Historie</b>.</p>
   <div class="hm-legend">
     <span>Ausweitung</span>
     <i style="background:#1b7a4a"></i><i style="background:#3d9b5f"></i><i style="background:#c9a227"></i><i style="background:#d97706"></i><i style="background:#c2410c"></i><i style="background:#9f1239"></i>
@@ -2943,17 +2937,15 @@ refresh();
 #cbHeatmap .hm-mode-switch button.active{background:var(--accent);border-color:var(--accent);color:#fff}
 #cbHeatmap .hm-policy-note{font-size:11px;color:var(--muted);margin:0 0 8px}
 #cbHeatmap .hm-expand-btn{display:block;margin:8px 0 12px;padding:8px 12px;border:1px solid var(--line);border-radius:6px;background:var(--panel);color:var(--text);font:600 12px system-ui;cursor:pointer}
-#cbHeatmap .hm-rate-forecast{margin:12px 0;padding:10px;border:1px solid var(--line);border-radius:7px;background:var(--panel);color:var(--text)}
-#cbHeatmap .hm-rate-forecast h3{font-size:13px;margin:0 0 6px}
-#cbHeatmap .hm-rate-forecast table{width:100%;border-collapse:collapse;font-size:11px}
-#cbHeatmap .hm-rate-forecast th,#cbHeatmap .hm-rate-forecast td{padding:6px 5px;border-bottom:1px solid var(--line);text-align:center}
-#cbHeatmap .hm-rate-forecast th:first-child,#cbHeatmap .hm-rate-forecast td:first-child{text-align:left}
-#cbHeatmap .hm-rate-forecast .hm-prob{font-weight:700;border-radius:4px}
 
 #cbHeatmap .hm-policy-grid{display:grid;gap:1px;width:max-content;min-width:100%;align-items:stretch}
 #cbHeatmap .hm-policy-grid .hm-lab{position:sticky;left:0;z-index:2;background:var(--panel);color:var(--text);font-size:9px;font-weight:600;display:flex;align-items:center;min-width:82px;padding:0 5px}
 #cbHeatmap .hm-policy-grid .hm-mh{font-size:7px;color:var(--muted);text-align:center;min-width:12px;padding:2px 0}
 #cbHeatmap .hm-policy-grid .hm-cell{width:12px;min-width:12px;height:10px;border:0;border-radius:0}
+#cbHeatmap .hm-policy-grid .hm-future-head{font-size:8px;color:var(--text);font-weight:700;text-align:center;padding:2px 0;border-left:1px solid var(--line)}
+#cbHeatmap .hm-policy-grid .hm-future-cell{width:58px;min-width:58px;height:22px;display:flex;align-items:center;justify-content:center;color:#fff;font-size:9px;font-weight:700;border-left:1px solid var(--line);box-sizing:border-box}
+#cbHeatmap .hm-policy-grid .hm-future-label{font-size:9px;color:var(--accent);font-weight:700}
+#cbHeatmap .hm-policy-grid .hm-history-empty{background:transparent!important}
 #cbHeatmap .hm-policy-legend{display:flex;gap:12px;flex-wrap:wrap;font-size:10px;color:var(--muted);margin:5px 0 9px}
 #cbHeatmap .hm-policy-legend i{display:inline-block;width:10px;height:10px;margin-right:4px;vertical-align:-1px}
 </style>
@@ -2985,12 +2977,44 @@ refresh();
       ? 'rgb('+Math.round(220-155*x)+','+Math.round(225-95*x)+','+Math.round(155-85*x)+')'
       : 'rgb('+Math.round(250-5*x)+','+Math.round(205-145*x)+','+Math.round(145-120*x)+')';
   }
+  function forecastQuarters(){
+    var now=new Date(), q0=Math.floor(now.getMonth()/3)+1;
+    var y0=now.getFullYear();
+    var start=q0; // show next quarter
+    if(start===4){start=1;y0++}else start++;
+    var out=[];
+    for(var i=0;i<4;i++){
+      var n=start-1+i, q=(n%4)+1, y=y0+Math.floor(n/4);
+      out.push({key:y+'-Q'+q,label:'Q'+q+' '+String(y).slice(2)});
+    }
+    return out;
+  }
+  function forecastCell(row,key){
+    var v=row&&row.quarters&&row.quarters[key];
+    if(!v)return {html:'<div class="hm-future-cell" title="Keine verlässlichen Marktdaten verfügbar"></div>'};
+    var opts=[
+      {k:'hikeProbability',name:'Erhöhung',short:'↑',color:'#1b7a4a'},
+      {k:'holdProbability',name:'Unverändert',short:'=',color:'#c9a227'},
+      {k:'cutProbability',name:'Senkung',short:'↓',color:'#c2410c'}
+    ],best=null;
+    opts.forEach(function(o){
+      var n=Number(v[o.k]);
+      if(Number.isFinite(n)&&n>=0&&(best===null||n>best.p))best={p:n,name:o.name,short:o.short,color:o.color};
+    });
+    if(!best)return {html:'<div class="hm-future-cell" title="Keine verlässlichen Marktdaten verfügbar"></div>'};
+    var detail=opts.map(function(o){var n=Number(v[o.k]);return o.name+': '+(Number.isFinite(n)?n.toFixed(1)+'%':'—');}).join(' · ');
+    var tip=row.name+' · '+key+' · '+detail+(v.meetingDate?' · Sitzung '+v.meetingDate:'');
+    return {html:'<div class="hm-future-cell" style="background:'+best.color+'" title="'+esc(tip)+'">'+best.p.toFixed(0)+'% '+best.short+'</div>'};
+  }
   function grid(hm, all){
     if(!hm || !hm.rows || !hm.rows.length)return '<p class="hm-empty">Noch keine BIS-Leitzinsdaten verfügbar.</p>';
-    var months=monthsOf(hm), shown=all?months:months.slice(-96);
-    var out='<div class="hm-policy-legend"><span><i style="background:#3d9b5f"></i>Erhöhung</span><span><i style="background:#e6d98a"></i>Unverändert</span><span><i style="background:#c2410c"></i>Senkung</span></div>';
-    out+='<div class="hm-wrap"><div class="hm-policy-grid" style="grid-template-columns:88px repeat('+shown.length+',12px)"><div></div>';
+    var months=monthsOf(hm), shown=all?months:months.slice(-96), quarters=forecastQuarters();
+    var rows=forecast&&Array.isArray(forecast.rows)?forecast.rows:[];
+    var countries=[{id:'USA',name:'USA · Markterwartung'},{id:'EUR',name:'Eurozone · Markterwartung'},{id:'JPN',name:'Japan · Markterwartung'},{id:'GBR',name:'UK · Markterwartung'}];
+    var out='<div class="hm-policy-legend"><span><i style="background:#3d9b5f"></i>Erhöhung</span><span><i style="background:#e6d98a"></i>Unverändert</span><span><i style="background:#c2410c"></i>Senkung</span><span>Werte in den Zukunftsspalten = wahrscheinlichstes Szenario</span></div>';
+    out+='<div class="hm-wrap"><div class="hm-policy-grid" style="grid-template-columns:88px repeat('+shown.length+',12px) repeat('+quarters.length+',58px)"><div></div>';
     shown.forEach(function(m){out+='<div class="hm-mh" title="'+esc(m)+'">'+esc(m.slice(2).replace('-','/'))+'</div>';});
+    quarters.forEach(function(q){out+='<div class="hm-future-head">'+esc(q.label)+'</div>';});
     hm.rows.forEach(function(r){
       var map={};(r.months||[]).forEach(function(m){map[m.month]=m;});
       out+='<div class="hm-lab">'+esc(r.name)+'</div>';
@@ -3000,6 +3024,13 @@ refresh();
         if(v&&v.rate!=null)tip+=' · Leitzins '+Number(v.rate).toFixed(2)+' %';
         out+='<div class="hm-cell" style="background:'+color(change)+'" title="'+esc(tip)+'"></div>';
       });
+      quarters.forEach(function(){out+='<div class="hm-future-cell"></div>';});
+    });
+    countries.forEach(function(country){
+      var row=rows.find(function(r){return String(r.id||'').toUpperCase()===country.id;});
+      out+='<div class="hm-lab hm-future-label">'+esc(country.name)+'</div>';
+      shown.forEach(function(){out+='<div class="hm-cell hm-history-empty"></div>';});
+      quarters.forEach(function(q){out+=forecastCell(row,q.key).html;});
     });
     return out+'</div></div>';
   }
@@ -3023,47 +3054,16 @@ refresh();
       return;
     }
     table.innerHTML=grid(policy,false);
-    if(meta)meta.textContent='BIS WS_CBPOL · '+monthsOf(policy).length+' Monate · Fed, EZB, BoJ und BoE · grün = Erhöhung, gelb = unverändert, rot = Senkung';
+    if(meta)meta.textContent='Historie: BIS WS_CBPOL · '+monthsOf(policy).length+' Monate. Zukunft: Markterwartungen aus verfügbaren Futures-Daten'+(forecast&&forecast.updatedAt?' · aktualisiert '+new Date(forecast.updatedAt).toLocaleString('de-DE'):' · Daten werden geladen')+(forecast&&forecast.attribution?' · '+forecast.attribution:'')+'.';
     if(dlgBody)dlgBody.innerHTML=grid(policy,true);
     if(title&&title.firstChild)title.firstChild.textContent='Leitzinsentscheidungen · volle Historie ';
     if(count)count.textContent='('+monthsOf(policy).length+' Monate · '+policy.rows.length+' Zentralbanken)';
   }
-  function paintRateForecast(){
-    var host=document.getElementById('cbRateForecastTable');
-    if(!host)return;
-    var rows=forecast&&Array.isArray(forecast.rows)?forecast.rows:[];
-    var info=document.getElementById('cbRateForecastMeta');
-    if(info)info.textContent=forecast&&forecast.updatedAt?' · Datenstand '+new Date(forecast.updatedAt).toLocaleString('de-DE')+(forecast.source?' · '+forecast.source:'')+(forecast.attribution?' · '+forecast.attribution:''):' · Marktdaten werden geladen';
-    var quarters=[];
-    var now=new Date();
-    var startYear=now.getFullYear(), startQ=Math.floor(now.getMonth()/3)+2;
-    if(startQ>4){startQ=1;startYear++;}
-    for(var i=0;i<4;i++){var absolute=startQ+i,q=absolute%4+1,y=startYear+Math.floor(absolute/4);quarters.push({key:y+'-Q'+q,label:'Q'+q+' '+y});}
-    var html='<table><thead><tr><th>Land / Quelle</th>'+quarters.map(function(q){return '<th>'+q.label+'</th>';}).join('')+'</tr></thead><tbody>';
-    [{id:'USA',name:'USA · Fed-Funds-Futures'},{id:'EUR',name:'Eurozone'},{id:'JPN',name:'Japan'},{id:'GBR',name:'UK'}].forEach(function(country){
-      var row=rows.find(function(r){return String(r.id||'').toUpperCase()===country.id;});
-      html+='<tr><td>'+country.name+'</td>';
-      quarters.forEach(function(q){
-        var v=row&&row.quarters&&row.quarters[q.key],pct=null,label='',bg='transparent',tip='';
-        if(v){
-          var opts=[{k:'hikeProbability',name:'Erhöhung',color:'#1b7a4a'},{k:'holdProbability',name:'Unverändert',color:'#c9a227'},{k:'cutProbability',name:'Senkung',color:'#c2410c'}];
-          var best=null;
-          opts.forEach(function(o){var n=Number(v[o.k]);if(Number.isFinite(n)&&n>=0&&(best===null||n>best.p)){best={p:n,name:o.name,color:o.color};}});
-          if(best){pct=best.p;label=best.name+' '+pct.toFixed(1)+'%';bg=best.color;tip=label+(v.expectedRate!=null?' · erwarteter Satz '+v.expectedRate+'%':'');}
-          else if(Number.isFinite(Number(v.probability))&&v.direction){pct=Number(v.probability);label=String(v.direction)+' '+pct.toFixed(1)+'%';bg=v.direction==='Erhöhung'?'#1b7a4a':v.direction==='Senkung'?'#c2410c':'#c9a227';tip=label;}
-        }
-        html+='<td class="hm-prob" title="'+esc(tip)+'" style="background:'+bg+';color:'+(pct===null?'var(--muted)':'#fff')+'">'+(pct===null?'':label)+'</td>';
-      });
-      html+='</tr>';
-    });
-    html+='</tbody></table>';
-    host.innerHTML=html;
-  }
   function loadPolicy(){
     fetch('./data.json?policy='+Date.now(),{cache:'no-store'}).then(function(r){if(!r.ok)throw new Error('HTTP '+r.status);return r.json();}).then(function(j){
       policy=j&&j.heatmap&&j.heatmap.cbPolicy||null;
-      forecast=null;paintRateForecast();
-      fetch('./rate-forecast.json?forecast='+Date.now(),{cache:'no-store'}).then(function(r){if(!r.ok)throw new Error('HTTP '+r.status);return r.json();}).then(function(f){forecast=f;paintRateForecast();}).catch(function(){forecast=null;paintRateForecast();});
+      forecast=null;
+      fetch('./rate-forecast.json?forecast='+Date.now(),{cache:'no-store'}).then(function(r){if(!r.ok)throw new Error('HTTP '+r.status);return r.json();}).then(function(f){forecast=f;if(mode==='policy'){setMode('balance');setMode('policy');}}).catch(function(){forecast=null;if(mode==='policy'){setMode('balance');setMode('policy');}});
       if(mode==='policy'&&policy&&policy.rows&&policy.rows.length)setMode('balance'),setMode('policy');
     }).catch(function(){if(mode==='policy')table.innerHTML='<p class="hm-empty">BIS-Daten konnten nicht geladen werden. Der nächste automatische Datenlauf versucht es erneut.</p>';});
   }
