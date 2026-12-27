@@ -51,7 +51,7 @@ jobs:
           const dates = [...maps[0].keys()].filter(date => maps.every(map => map.has(date))).sort();
           const combined = dates.map(period => ({
             period,
-            value: Number(maps.reduce((sum, map) => sum + map.get(period), 0).toFixed(2))
+            value: Number((maps.reduce((sum, map) => sum + map.get(period), 0) / 1e9).toFixed(2))
           }));
           if (!combined.length) throw new Error('No dates with all three OFR repo venue volumes');
           dashboard.histories = dashboard.histories || {};
