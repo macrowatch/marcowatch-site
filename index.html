@@ -3193,7 +3193,6 @@ refresh();
       setTimeout(function(){ fillDlg(); }, 50);
       setTimeout(function(){ fillDlg(); }, 200);
     }
-    window.__openCbHmDialog = openDlg;
     if(getHm() && getHm().rows && getHm().rows.length){
       show();
       return;
@@ -3206,6 +3205,7 @@ refresh();
     }catch(e){}
     loadHm(function(){ show(); });
   }
+  window.__openCbHmDialog = openDlg;
   function closeDlg(){
     var dlg = document.getElementById('cbHmDlg');
     if(!dlg) return;
