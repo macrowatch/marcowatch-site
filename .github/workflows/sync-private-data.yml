@@ -67,7 +67,7 @@ jobs:
           const meetings = new Map();
           for (const x of futures) {
             const date = String(x.meeting_date).slice(0, 10);
-            if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(date)) continue;
+            if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) continue;
             const key = date;
             if (!meetings.has(key)) meetings.set(key, {});
             const outcome = String(x.outcome).toUpperCase();
@@ -100,7 +100,7 @@ jobs:
             attribution: 'Data: PredictionMarketsPicks (predictionmarketspicks.com/tools/fed-rate-tracker/divergence), CC BY 4.0',
             rows: [{ id: 'USA', quarters: byQuarter }]
           };
-          fs.writeFileSync('rate-forecast.json', JSON.stringify(out, null, 2) + '\\n');
+          fs.writeFileSync('rate-forecast.json', JSON.stringify(out, null, 2) + '\n');
           console.log('Published market-implied Fed probabilities for ' + Object.keys(byQuarter).join(', '));
           NODE
       - name: Publish changed data files
