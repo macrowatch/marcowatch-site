@@ -29,11 +29,13 @@ jobs:
           curl --fail --silent --show-error -L -H "Authorization: Bearer $SOURCE_TOKEN" "https://raw.githubusercontent.com/macrowatch/marcowatch/main/docs/freshness.json" -o freshness.json
           curl --fail --silent --show-error -L -H "Authorization: Bearer $SOURCE_TOKEN" "https://raw.githubusercontent.com/macrowatch/marcowatch/main/docs/version.json" -o version.json
           curl --fail --silent --show-error --retry 3 --retry-delay 5 "https://data.financialresearch.gov/v1/series/multifull?mnemonics=REPO-TRI_TV_TOT-P,REPO-GCF_TV_TOT-P,REPO-DVP_TV_TOT-P&start_date=2018-05-07" -o /tmp/ofr-repo-volumes.json
+          curl --fail --silent --show-error --retry 3 --retry-delay 5 "https://data.financialresearch.gov/v1/series/multifull?mnemonics=MMF-MMF_BRA_TOT-M&start_date=2010-11-30" -o /tmp/ofr-mmf-bank-assets.json
           node <<'NODE'
           const fs = require('fs');
           const rawData = fs.readFileSync('/tmp/data.json', 'utf8');
           const dashboard = JSON.parse(rawData);
           const ofr = JSON.parse(fs.readFileSync('/tmp/ofr-repo-volumes.json', 'utf8'));
+          const ofrBank = JSON.parse(fs.readFileSync('/tmp/ofr-mmf-bank-assets.json', 'utf8'));
           const mnemonics = ['REPO-TRI_TV_TOT-P', 'REPO-GCF_TV_TOT-P', 'REPO-DVP_TV_TOT-P'];
           const maps = mnemonics.map(mnemonic => {
             const block = ofr[mnemonic];
@@ -56,6 +58,15 @@ jobs:
           if (!combined.length) throw new Error('No dates with all three OFR repo venue volumes');
           dashboard.histories = dashboard.histories || {};
           dashboard.histories['USA-repoVolCombined'] = combined;
+          const bankBlock = ofrBank['MMF-MMF_BRA_TOT-M'];
+          if (!bankBlock) throw new Error('OFR MMF bank-related assets series missing');
+          const bankRows = bankBlock.timeseries && (bankBlock.timeseries.aggregation || Object.values(bankBlock.timeseries).find(Array.isArray));
+          if (!Array.isArray(bankRows)) throw new Error('OFR MMF bank-related assets timeseries missing');
+          const bankAssets = bankRows
+            .filter(row => Array.isArray(row) && row.length >= 2 && row[1] != null && /^\d{4}-\d{2}-\d{2}$/.test(String(row[0])) && Number.isFinite(Number(row[1])))
+            .map(row => ({ period: String(row[0]), value: Number((Number(row[1]) / 1e12).toFixed(4)) }));
+          if (!bankAssets.length) throw new Error('No OFR MMF bank-related asset observations');
+          dashboard.histories['USA-mmfBankAssets'] = bankAssets;
           fs.writeFileSync('/tmp/data.json', JSON.stringify(dashboard));
           const data = fs.readFileSync('/tmp/data.json', 'utf8');
           const count = 5;
