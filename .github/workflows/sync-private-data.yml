@@ -44,7 +44,7 @@ jobs:
             for (const row of rows) {
               if (!Array.isArray(row) || row.length < 2 || row[1] == null) continue;
               const value = Number(row[1]);
-              if (/^\\d{4}-\\d{2}-\\d{2}$/.test(String(row[0])) && Number.isFinite(value)) map.set(String(row[0]), value);
+              if (/^\d{4}-\d{2}-\d{2}$/.test(String(row[0])) && Number.isFinite(value)) map.set(String(row[0]), value);
             }
             return map;
           });
