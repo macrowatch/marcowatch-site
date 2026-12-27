@@ -165,6 +165,27 @@ dialog#cbHmDlg .hm-cell{width:13px!important;min-width:13px!important;height:11p
 .hm-mode-switch button{background:var(--bg)!important;color:var(--text)!important;border:1px solid var(--line)!important;border-radius:3px!important}
 .hm-mode-switch button.active{background:var(--accent)!important;color:#fff!important;border-color:var(--accent)!important}
 @media(max-width:600px){#cbHeatmap{padding:10px!important}.hm-grid .hm-lab{min-width:76px!important;font-size:8px!important}.hm-grid .hm-cell{width:11px!important;min-width:11px!important;height:8px!important}.hm-grid .hm-mh{font-size:6px!important;min-width:11px!important}}
+
+/* Full-size policy heatmap: styles also apply outside #cbHeatmap in the dialog */
+dialog#cbHmDlg .bd{max-width:100%;max-height:calc(90vh - 64px);overflow:auto;box-sizing:border-box}
+dialog#cbHmDlg .hm-policy-legend{display:flex;gap:12px;flex-wrap:wrap;align-items:center;font-size:10px;color:var(--muted);margin:5px 0 9px}
+dialog#cbHmDlg .hm-policy-legend i{display:inline-block;width:10px;height:10px;margin-right:4px;vertical-align:-1px}
+dialog#cbHmDlg .hm-wrap{display:block;width:100%;max-width:100%;overflow-x:auto;overflow-y:visible;background:var(--bg);-webkit-overflow-scrolling:touch}
+dialog#cbHmDlg .hm-policy-grid{display:grid;gap:1px;width:max-content;min-width:100%;align-items:stretch}
+dialog#cbHmDlg .hm-policy-grid .hm-lab{position:sticky;left:0;z-index:2;background:var(--panel);color:var(--text);font-size:9px;font-weight:600;display:flex;align-items:center;min-width:82px;padding:0 5px;box-sizing:border-box}
+dialog#cbHmDlg .hm-policy-grid .hm-mh{font-size:7px;color:var(--muted);text-align:center;min-width:12px;padding:2px 0;white-space:nowrap}
+dialog#cbHmDlg .hm-policy-grid .hm-cell{display:block;width:12px;min-width:12px;height:10px;border:0;border-radius:0;box-sizing:border-box}
+dialog#cbHmDlg .hm-policy-grid .hm-future-head{font-size:8px;color:var(--text);font-weight:700;text-align:center;padding:2px 0;border-left:1px solid var(--line);white-space:nowrap}
+dialog#cbHmDlg .hm-policy-grid .hm-future-cell{width:58px;min-width:58px;height:22px;display:flex;align-items:center;justify-content:center;color:#fff;font-size:9px;font-weight:700;border-left:1px solid var(--line);box-sizing:border-box}
+dialog#cbHmDlg .hm-policy-grid .hm-future-label{font-size:9px;color:var(--accent);font-weight:700}
+dialog#cbHmDlg .hm-policy-grid .hm-history-empty{background:transparent!important}
+@media(max-width:600px){
+ dialog#cbHmDlg{width:calc(100vw - 16px);max-width:calc(100vw - 16px);max-height:92vh;margin:auto}
+ dialog#cbHmDlg .bd{padding:10px;overflow:auto}
+ dialog#cbHmDlg .hm-policy-grid .hm-lab{min-width:82px;font-size:8px}
+ dialog#cbHmDlg .hm-policy-grid .hm-cell{width:12px;min-width:12px;height:9px}
+ dialog#cbHmDlg .hm-policy-grid .hm-mh{font-size:6px;min-width:12px}
+}
 </style>
 </head><body>
 <header><div id="mwLanguageBar" style="width:100%;display:flex;justify-content:flex-end;align-items:center;margin:0 auto 10px;padding:8px 12px;box-sizing:border-box;position:relative;z-index:99999"><label for="mwLanguage" style="margin:0 8px 0 0;color:var(--text,#edf3ff);font:600 14px system-ui">Language</label><select id="mwLanguage" aria-label="Language" style="display:block;min-width:155px;padding:10px 14px;border:2px solid var(--accent,#74d4c4);border-radius:9px;background:var(--control,#202c40);color:var(--text,#edf3ff);font:700 15px system-ui"><option value="en">English</option><option value="de">Deutsch</option><option value="es">Español</option><option value="ar">العربية</option><option value="ru">Русский</option></select></div><div class="mw-top"><h1>Macro<span>Watch</span></h1><nav class="mw-nav" aria-label="Hauptmenü"><a href="./" aria-current="page"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><rect x="2" y="2" width="6" height="6" rx="1"/><rect x="12" y="2" width="6" height="6" rx="1"/><rect x="2" y="12" width="6" height="6" rx="1"/><rect x="12" y="12" width="6" height="6" rx="1"/></svg>Übersicht</a><a href="./handel/"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 15l5.5-6 4 3L18 5m-6 0h6v6"/></svg>Handel</a></nav></div><div class="sub">Makro-Dashboard v10 · 6 Länder</div></header>
