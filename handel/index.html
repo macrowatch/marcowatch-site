@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Handelsideen · MacroWatch</title>
+  <meta name="theme-color" content="#101827">
+  <script>try{document.documentElement.dataset.theme=localStorage.getItem('macrowatch-theme')||'dark'}catch{}</script>
+  <link rel="stylesheet" href="style.css?v=gruppen1">
+  <script src="app.js?v=prognose40a" defer></script>
+<style>
+#vier{margin:1rem 0;padding:1rem}#vierListe{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1.5rem}
+#vierListe h3{margin:1rem 0 .4rem}.vierRow{padding:.75rem 0;border-top:1px solid #8394a533}
+.vierRow small{display:block;opacity:.8;margin-top:.18rem}.vierProbs{display:flex;gap:.8rem;flex-wrap:wrap;font-size:.92em;margin-top:.4rem;font-variant-numeric:tabular-nums}
+#vier .title{flex-wrap:wrap;gap:.5rem}#vierInfo{margin:.5rem 0}#vierListe>div{min-width:0}
+@media(max-width:740px){#vierListe{grid-template-columns:1fr;gap:0}.vierProbs{gap:.5rem;font-size:.84em}}
+</style></head>
+<body>
+<header><div class="wrap mw-top">
+  <a class="brand" href="../">Macro<span>Watch</span></a>
+  <nav class="mw-nav" aria-label="Hauptmenü"><a href="../"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><rect x="2" y="2" width="6" height="6" rx="1"/><rect x="12" y="2" width="6" height="6" rx="1"/><rect x="2" y="12" width="6" height="6" rx="1"/><rect x="12" y="12" width="6" height="6" rx="1"/></svg>Übersicht</a><a href="./" aria-current="page"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 15l5.5-6 4 3L18 5m-6 0h6v6"/></svg>Handel</a></nav>
+  <button type="button" class="icon" id="theme" aria-label="Farbschema wechseln" title="Farbschema wechseln"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1 1m12 12 1 1M5 19l1-1M18 6l1-1"/></svg></button>
+</div></header>
+<main class="wrap">
+  <div class="intro">
+    <div><h1>Handelsideen</h1><div id="stats" class="muted" role="status">Lade den letzten US-Handelstag …</div></div>
+    <form role="search" autocomplete="off">
+      <label for="q">Aktie prüfen</label>
+      <div class="query"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="7"/><path d="m16 16 5 5"/></svg>
+        <input id="q" type="search" placeholder="Ticker oder Firma, z. B. AAPL" maxlength="100" autocapitalize="characters" spellcheck="false" aria-controls="matches" aria-expanded="false" role="combobox" aria-autocomplete="list" aria-describedby="hint">
+        <button type="submit">Prüfen</button>
+      </div>
+      <div id="matches" role="listbox" aria-label="Suchergebnisse" hidden></div>
+      <div id="hint" role="status"></div>
+    </form>
+  </div>
+  <noscript>Bitte JavaScript aktivieren, um die Ideen zu sehen.</noscript>
+  <p id="warning" role="alert" hidden></p>
+  <section class="card" id="vier" aria-label="Prognosebaum 4.0">
+    <div class="title"><h2>Prognosebaum 4.0</h2><span id="vierTag"></span>
+      <select id="vierH" aria-label="Prognosezeitraum"><option value="5">5 Handelstage</option><option value="20" selected>20 Handelstage</option><option value="60">60 Handelstage</option></select></div>
+    <div class="muted" id="vierInfo" role="status">Berechnungen werden geladen …</div>
+    <div id="vierListe"></div>
+    <details class="optionRules"><summary>Wie werden die Werte ausgewählt?</summary>
+      <p>Der Marktscan wählt bis zu fünf Aktien aus unterschiedlichen Branchen. Danach folgen bis zu fünf weitere qualifizierte Titel nach Punkten. Die gleichen Firmen können an mehreren Tagen vorn liegen.</p>
+      <p>Modell 4.0 berechnet für diese Liste die Wahrscheinlichkeit für fallende, seitwärts laufende und steigende Kurse. Kleine Bewegungen zählen als seitwärts. Ohne Mehrheit bleibt die Richtung unklar. Eine Risikowarnung beruht auf einer separaten Schätzung.</p>
+      <p>Experimentelle Beobachtung ohne Kaufauftrag. Die Abwärtserkennung war im Rücktest schwach. Punkte sind keine Wahrscheinlichkeiten. Die Simulation unten hat einen eigenen Datenstand.</p>
+    </details>
+  </section>
+  <div id="content" hidden>
+    <div class="summaryHeading"><h2>Handelspläne · Simulation</h2><span class="muted" id="summaryDate"></span></div>
+    <nav id="instruments" aria-label="Handelsideen">
+      <a href="#aktien" id="stocksTab" aria-current="page" data-label="Long">Long</a>
+      <a href="#short" id="shortTab" data-label="Short">Short</a>
+      <a href="#seitwaerts" id="rangeTab" data-label="Seitwärts">Seitwärts</a>
+      <a href="#optionen" id="optionsTab" data-label="Optionsideen">Optionsideen</a>
+    </nav>
+    <section class="card" id="directionPanel" hidden>
+      <div class="title"><h2 id="dirTitle"></h2><select id="dirDate" aria-label="Signaltag der Strategie"></select></div>
+      <div id="dirResults" aria-live="polite"></div>
+      <div class="note">Experimentelle Simulation ohne Depotbuchung. Nur der Eröffnungskurs innerhalb der Zone löst einen Einstieg aus. Nach spätestens 20 Handelstagen endet der Test. Gebühren je Seite 0,02 %, ohne Dividenden und Leihkosten. Bei Short sind die Verfügbarkeit der Aktien und die Leihkosten ungeprüft. Verluste können den Einsatz übersteigen.</div>
+    </section>
+    <section class="card" id="optionPanel" aria-label="Optionsideen" hidden>
+      <div class="title">
+        <h2>Optionsideen</h2>
+        <select id="optionDate" aria-label="Signaltag der Optionsideen"></select>
+      </div>
+      <div id="optionResults" aria-live="polite"></div>
+      <details class="optionRules"><summary>Wie prüft das Modell Optionen?</summary>
+        <p>Für neue Aktienpläne vergleicht das Modell bis zu 29 Strategien mit 12 bis 20 US-Handelstagen Restlaufzeit. Es berücksichtigt nur Standardkontrakte mit 100 Aktien, mindestens 100 offenen Kontrakten und höchstens 10 % Geld-Brief-Spanne relativ zum Mittelwert. Beide Kursseiten müssen aus den letzten fünf Minuten vor Börsenschluss stammen.</p>
+        <p>Der Vergleich berücksichtigt Gebühren, Liquidität, Verlustrisiko und die Entwicklung gegenüber dem Aktienplan in getrennten Zeiträumen. Nur sieben reine Kaufstrategien sind für das virtuelle Optionsdepot zugelassen. Eine Prüfidee löst keinen Kauf aus.</p>
+      </details>
+    </section>
+    <div id="equityPanel">
+    <div class="grid">
+      <section class="card picks">
+        <div class="title"><h2>Long · Tagesauswahl</h2><span id="asof"></span></div>
+        <div class="cols head"><span>Aktie</span><span>3 Monate ↗</span><span>Punkte / 100</span></div>
+        <div id="picks"></div>
+        <div class="note">Aktie antippen, um den Kurschart zu öffnen. Punkte sind keine Gewinnwahrscheinlichkeit.</div>
+      </section>
+      <section class="card detail" id="detail" tabindex="-1" aria-live="polite" aria-label="Aktienanalyse"></section>
+    </div>
+    <section class="card history">
+      <div class="title">
+        <h2>Verlauf</h2>
+        <div class="tools">
+          <select id="date" aria-label="Handelstag im Verlauf"></select>
+          <label class="switch"><input id="toggle" type="checkbox" role="switch">Bewertung anzeigen</label>
+        </div>
+      </div>
+      <div id="history" aria-live="polite"></div>
+    </section>
+    </div>
+    <footer>Reine Simulation in USD · Aktualisierung nach US-Börsenschluss · Keine Anlageberatung<br>
+      Quellen: Nasdaq, State Street (SPY), TradingView und Yahoo Finance. Die Suche nutzt die letzte Tagesauswertung.</footer>
+  </div>
+</main>
+<dialog id="chart" aria-labelledby="chartTitle">
+  <div class="chartHead">
+    <div><h2 id="chartTitle"></h2><div id="chartName" class="muted"></div></div>
+    <button class="icon" id="chartClose" aria-label="Chart schließen" autofocus><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19"/></svg></button>
+  </div>
+  <div id="chartState" role="status"></div>
+  <div id="chartBody" hidden>
+    <div class="chartTools">
+      <div><strong id="lastPrice"></strong> <b id="periodReturn"></b></div>
+      <div id="ranges" role="group" aria-label="Zeitraum">
+        <button data-m="1">1M</button><button data-m="3">3M</button><button data-m="6">6M</button><button data-m="12">1J</button><button data-m="36">3J</button><button data-m="60">5J</button>
+      </div>
+    </div>
+    <div id="period" class="muted"></div>
+    <div id="plot" tabindex="0" role="group" aria-label="Tageskurse, mit den Pfeiltasten durch die Handelstage blättern">
+      <svg id="priceLine" role="img"></svg>
+      <div id="crosshair" hidden><i></i></div>
+      <div id="quote" role="status" hidden></div>
+    </div>
+    <div id="chartPlan">
+      <label class="switch"><input id="showPlan" type="checkbox" role="switch" checked>Plan einblenden</label>
+      <div id="planLegend"></div>
+    </div>
+    <div class="chartFoot muted" id="chartFoot"></div>
+  </div>
+</dialog>
+</body></html>
