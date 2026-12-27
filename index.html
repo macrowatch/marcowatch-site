@@ -3034,6 +3034,8 @@ refresh();
     });
     return out+'</div></div>';
   }
+  // Expose the full-history renderer to the shared dialog runtime.
+  window.__renderCbPolicyFull=function(){return grid(policy,true);};
   function setMode(next){
     if(next===mode)return;
     if(!originalTable){originalTable=table.innerHTML;originalMeta=meta?meta.textContent:'';originalDlg=dlgBody?dlgBody.innerHTML:'';originalTitle=title?title.textContent:'';}
@@ -3170,13 +3172,13 @@ refresh();
   function fillDlg(){
     var body = document.getElementById('cbHmDlgBody');
     if(window.__cbHmMode==='policy'){
-      var activeTable = document.getElementById('cbHeatmapTable');
       var activeTitle = document.getElementById('cbHmTitle');
       var activeCount = document.getElementById('cbHmCount');
-      if(body && activeTable) body.innerHTML = activeTable.innerHTML;
+      var policyHtml = typeof window.__renderCbPolicyFull === 'function' ? window.__renderCbPolicyFull() : '';
+      if(body && policyHtml) body.innerHTML = policyHtml;
       if(activeTitle && activeTitle.firstChild) activeTitle.firstChild.textContent = 'Leitzinsentscheidungen · volle Historie ';
       if(activeCount) activeCount.textContent = ' (Markterwartungen integriert)';
-      return !!(body && activeTable && activeTable.innerHTML);
+      return !!(body && policyHtml);
     }
     var cnt = document.getElementById('cbHmCount');
     if(!body) return false;
