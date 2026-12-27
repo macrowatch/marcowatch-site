@@ -419,12 +419,12 @@ function paintChartDlg(){
     }
     if(!base.length){body.innerHTML='<div class="sparkempty">Keine Daten</div>';if(meta)meta.textContent='';return;}
     if(typeof renderDiffOverlayChart==='function'){
-      body.innerHTML=renderDiffOverlayChart(base,ov,{w:720,h:320,big:true,greenPts:gr})+'<div class="chart-tip-inline" id="chartDlgTip"></div>';
+      body.innerHTML=renderDiffOverlayChart(base,ov,{w:720,h:320,big:true,greenPts:gr,sharedScale:true,baseLabel:'Total Assets',overlayLabel:'Repo',greenLabel:'Bank Assets'})+'<div class="chart-tip-inline" id="chartDlgTip"></div>';
     } else {
       body.innerHTML=renderLineChart(base,{w:720,h:300,big:true})+'<div class="chart-tip-inline" id="chartDlgTip"></div>';
     }
     if(typeof bindBigChartHover==='function')bindBigChartHover(body);
-    if(meta)meta.textContent='MMF Total / Repo · '+rLabel+' · '+base.length+(ov.length?('/'+ov.length):'')+' Punkte';
+    if(meta)meta.textContent='MMF Total Assets / Repo / Bank-Related Assets · gemeinsame USD-Billionen-Achse · '+rLabel+' · '+base.length+' Punkte';
     return;
   }
   if(key==='repoVolCombined'){
@@ -866,8 +866,8 @@ function paintRepoPage(){
   const redKey=getRepoLS('macrowatch-repo-mmf-red');
   let redPts=redKey?(histories['USA-'+redKey]||[]):[];
   const ga=getRepoLS('macrowatch-repo-mmf-ga'), gb=getRepoLS('macrowatch-repo-mmf-gb');
-  let greenPts=[];
-  if(ga&&gb) greenPts=alignRepoDiff(histories['USA-'+ga]||[], histories['USA-'+gb]||[]);
+  const bankAssets=histories['USA-mmfBankAssets']||[];
+  let greenPts=showGreen?bankAssets.slice():[];
   const secLabel=redKey?(((REPO_PAGE_CATALOG.find(c=>c.key===redKey)||{}).label)||redKey):'MMF Repo ($T)';
   const secPts=redKey?redPts:mmfRepo;
 
@@ -876,11 +876,7 @@ function paintRepoPage(){
       {color:'#3b82f6',label:'BLAU = MMF Total Assets ($ Billionen)',toggleId:'repoMmfBlueTog',on:showBlue},
       {color:'#ef4444',label:'ROT = '+secLabel,toggleId:'repoMmfSecTog',on:showSec}
     ];
-    if(ga&&gb){
-      const la=((REPO_PAGE_CATALOG.find(c=>c.key===ga)||{}).label)||ga;
-      const lb=((REPO_PAGE_CATALOG.find(c=>c.key===gb)||{}).label)||gb;
-      items.push({color:'#22c55e',label:'GRÜN = Diff '+la+' − '+lb,toggleId:'repoMmfGreenTog',on:showGreen});
-    }
+    items.push({color:'#22c55e',label:'GRÜN = MMF Bank-Related Assets (Einlagen, CDs, Financial CP)',toggleId:'repoMmfGreenTog',on:showGreen});
     legEl.innerHTML=repoLegendHtml(items);
     bindRepoToggle('repoMmfBlueTog','macrowatch-repo-mmf-blue');
     bindRepoToggle('repoMmfSecTog','macrowatch-repo-mmf-sec');
@@ -895,12 +891,12 @@ function paintRepoPage(){
 
   if(host){
     if(typeof renderDiffOverlayChart==='function'&&base.length){
-      host.innerHTML='<div class="yield-chart-wrap" role="button" tabindex="0" data-chart="USA|repoMmfDual|MMF Total / Repo" title="Vergrößern">'+renderDiffOverlayChart(base,ov,{w:360,h:180,greenPts:gr})+'</div>';
+      host.innerHTML='<div class="yield-chart-wrap" role="button" tabindex="0" data-chart="USA|repoMmfDual|MMF Total / Repo" title="Vergrößern">'+renderDiffOverlayChart(base,ov,{w:360,h:180,greenPts:gr,sharedScale:true,baseLabel:'Total Assets',overlayLabel:'Repo',greenLabel:'Bank Assets'})+'</div>';
     }else if(typeof renderLineChart==='function'&&base.length){
       host.innerHTML='<div class="yield-chart-wrap" role="button" tabindex="0" data-chart="USA|repoMmfDual|MMF" title="Vergrößern">'+renderLineChart(base,{w:360,h:160})+'</div>';
     }else host.innerHTML='<div class="sparkempty">Keine Linie aktiv</div>';
   }
-  if(meta)meta.textContent='BLAU=MMF Total · ROT='+secLabel+(ga&&gb?' · GRÜN=Diff':'');
+  if(meta)meta.textContent='BLAU=MMF Total · ROT=MMF Repo · GRÜN=Bank-Related Assets';
 
   const combinedVol=histories['USA-repoVolCombined']||[];
   const vv=document.getElementById('repoVolValue');
@@ -1803,12 +1799,13 @@ function renderDiffOverlayChart(diffPts,ovPts,opts){
   const g2=g.filter(p=>dateSet.has(String(p.period)));
   const xOf=i=>pad.l+(allDates.length<=1?iw/2:(i/(allDates.length-1))*iw);
   const dateIdx=new Map(allDates.map((dd,i)=>[dd,i]));
-  const dMin=Math.min(...d2.map(p=>Number(p.value)));
-  const dMax=Math.max(...d2.map(p=>Number(p.value)));
-  const dSpan=(dMax-dMin)||1;
   const rightVals=[...o2,...g2].map(p=>Number(p.value));
-  const oMin=rightVals.length?Math.min(...rightVals):0;
-  const oMax=rightVals.length?Math.max(...rightVals):1;
+  const allVals=opts.sharedScale?[...d2.map(p=>Number(p.value)),...rightVals]:d2.map(p=>Number(p.value));
+  const dMin=Math.min(...allVals);
+  const dMax=Math.max(...allVals);
+  const dSpan=(dMax-dMin)||1;
+  const oMin=opts.sharedScale?dMin:(rightVals.length?Math.min(...rightVals):0);
+  const oMax=opts.sharedScale?dMax:(rightVals.length?Math.max(...rightVals):1);
   const oSpan=(oMax-oMin)||1;
   const yD=v=>pad.t+ih-(Number(v)-dMin)/dSpan*ih;
   const yO=v=>pad.t+ih-(Number(v)-oMin)/oSpan*ih;
@@ -1842,10 +1839,10 @@ function renderDiffOverlayChart(diffPts,ovPts,opts){
       grid.push('<text x="'+(pad.l+iw+4)+'" y="'+(yy+3)+'" text-anchor="start" font-size="9" fill="#888">'+ov.toFixed(2)+'</text>');
     }
   }
-  let leg='<text x="'+pad.l+'" y="14" font-size="10" fill="#4a9eed">Differenz</text>';
-  let lx=pad.l+70;
-  if(o2.length){leg+='<text x="'+lx+'" y="14" font-size="10" fill="#e74c3c">Rot</text>';lx+=40;}
-  if(g2.length){leg+='<text x="'+lx+'" y="14" font-size="10" fill="#2ecc71">Grün</text>';}
+  let leg='<text x="'+pad.l+'" y="14" font-size="10" fill="#4a9eed">'+(opts.baseLabel||'Blau')+'</text>';
+  let lx=pad.l+90;
+  if(o2.length){leg+='<text x="'+lx+'" y="14" font-size="10" fill="#e74c3c">'+(opts.overlayLabel||'Rot')+'</text>';lx+=85;}
+  if(g2.length){leg+='<text x="'+lx+'" y="14" font-size="10" fill="#2ecc71">'+(opts.greenLabel||'Grün')+'</text>';}
   return '<svg class="chart-big chart-hover" viewBox="0 0 '+w+' '+h+'" width="'+w+'" height="'+h+'" style="max-width:100%;height:auto;min-height:'+(big?260:120)+'px;display:block" preserveAspectRatio="xMidYMid meet">'+grid.join('')+leg+
     '<path d="'+pd+'" fill="none" stroke="#4a9eed" stroke-width="'+(big?2.3:1.6)+'"/>'+
     (po?('<path d="'+po+'" fill="none" stroke="#e74c3c" stroke-width="'+(big?2.3:1.6)+'"/>'):'')+
