@@ -28,8 +28,35 @@ jobs:
           curl --fail --silent --show-error -L -H "Authorization: Bearer $SOURCE_TOKEN" "https://raw.githubusercontent.com/macrowatch/marcowatch/main/docs/data.json" -o /tmp/data.json
           curl --fail --silent --show-error -L -H "Authorization: Bearer $SOURCE_TOKEN" "https://raw.githubusercontent.com/macrowatch/marcowatch/main/docs/freshness.json" -o freshness.json
           curl --fail --silent --show-error -L -H "Authorization: Bearer $SOURCE_TOKEN" "https://raw.githubusercontent.com/macrowatch/marcowatch/main/docs/version.json" -o version.json
+          curl --fail --silent --show-error --retry 3 --retry-delay 5 "https://data.financialresearch.gov/v1/series/multifull?mnemonics=REPO-TRI_TV_TOT-P,REPO-GCF_TV_TOT-P,REPO-DVP_TV_TOT-P&start_date=2018-05-07" -o /tmp/ofr-repo-volumes.json
           node <<'NODE'
           const fs = require('fs');
+          const rawData = fs.readFileSync('/tmp/data.json', 'utf8');
+          const dashboard = JSON.parse(rawData);
+          const ofr = JSON.parse(fs.readFileSync('/tmp/ofr-repo-volumes.json', 'utf8'));
+          const mnemonics = ['REPO-TRI_TV_TOT-P', 'REPO-GCF_TV_TOT-P', 'REPO-DVP_TV_TOT-P'];
+          const maps = mnemonics.map(mnemonic => {
+            const block = ofr[mnemonic];
+            if (!block) throw new Error('OFR series missing: ' + mnemonic);
+            const rows = block.timeseries && (block.timeseries.aggregation || Object.values(block.timeseries).find(Array.isArray));
+            if (!Array.isArray(rows)) throw new Error('OFR timeseries missing: ' + mnemonic);
+            const map = new Map();
+            for (const row of rows) {
+              if (!Array.isArray(row) || row.length < 2 || row[1] == null) continue;
+              const value = Number(row[1]);
+              if (/^\\d{4}-\\d{2}-\\d{2}$/.test(String(row[0])) && Number.isFinite(value)) map.set(String(row[0]), value);
+            }
+            return map;
+          });
+          const dates = [...maps[0].keys()].filter(date => maps.every(map => map.has(date))).sort();
+          const combined = dates.map(period => ({
+            period,
+            value: Number(maps.reduce((sum, map) => sum + map.get(period), 0).toFixed(2))
+          }));
+          if (!combined.length) throw new Error('No dates with all three OFR repo venue volumes');
+          dashboard.histories = dashboard.histories || {};
+          dashboard.histories['USA-repoVolCombined'] = combined;
+          fs.writeFileSync('/tmp/data.json', JSON.stringify(dashboard));
           const data = fs.readFileSync('/tmp/data.json', 'utf8');
           const count = 5;
           const size = Math.ceil(data.length / count);
