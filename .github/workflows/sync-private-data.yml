@@ -41,12 +41,74 @@ jobs:
           if (start !== data.length) throw new Error('Data split incomplete');
           JSON.parse(data);
           NODE
+      - name: Fetch independent market-implied Fed probabilities
+        run: |
+          set -euo pipefail
+          curl --fail --silent --show-error --retry 3 --retry-delay 5 \
+            -H "User-Agent: MacroWatch/1.0 (https://macrowatch.github.io/marcowatch-site/)" \
+            "https://predictionmarketspicks.com/api/public/fed-divergence?meeting=all" \
+            -o /tmp/fed-divergence.json
+          node <<'NODE'
+          const fs = require('fs');
+          const raw = JSON.parse(fs.readFileSync('/tmp/fed-divergence.json', 'utf8'));
+          const found = [];
+          function walk(x) {
+            if (!x || typeof x !== 'object') return;
+            if (Array.isArray(x)) {
+              for (const v of x) walk(v);
+              return;
+            }
+            if (x.meeting_date && x.outcome && x.venue && x.probability != null) found.push(x);
+            for (const v of Object.values(x)) walk(v);
+          }
+          walk(raw);
+          const futures = found.filter(x => String(x.venue).toLowerCase() === 'futures');
+          if (!futures.length) throw new Error('No futures-implied Fed probability rows found');
+          const meetings = new Map();
+          for (const x of futures) {
+            const date = String(x.meeting_date).slice(0, 10);
+            if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(date)) continue;
+            const key = date;
+            if (!meetings.has(key)) meetings.set(key, {});
+            const outcome = String(x.outcome).toUpperCase();
+            const p = Number(x.probability);
+            if (!Number.isFinite(p) || p < 0) continue;
+            const pct = p <= 1 ? p * 100 : p;
+            const row = meetings.get(key);
+            if (outcome.startsWith('CUT')) row.cut = (row.cut || 0) + pct;
+            else if (outcome === 'HOLD') row.hold = (row.hold || 0) + pct;
+            else if (outcome.startsWith('HIKE')) row.hike = (row.hike || 0) + pct;
+          }
+          const byQuarter = {};
+          for (const [date, p] of [...meetings.entries()].sort((a,b)=>a[0].localeCompare(b[0]))) {
+            const d = new Date(date + 'T12:00:00Z');
+            const q = Math.floor(d.getUTCMonth()/3)+1;
+            const key = d.getUTCFullYear() + '-Q' + q;
+            const total = (p.cut||0)+(p.hold||0)+(p.hike||0);
+            if (!total) continue;
+            byQuarter[key] = {
+              meetingDate: date,
+              cutProbability: +(100*(p.cut||0)/total).toFixed(2),
+              holdProbability: +(100*(p.hold||0)/total).toFixed(2),
+              hikeProbability: +(100*(p.hike||0)/total).toFixed(2)
+            };
+          }
+          if (!Object.keys(byQuarter).length) throw new Error('No usable quarterly probability data');
+          const out = {
+            updatedAt: new Date().toISOString(),
+            source: 'PredictionMarketsPicks · futures-implied from 30-day Fed Funds futures',
+            attribution: 'Data: PredictionMarketsPicks (predictionmarketspicks.com/tools/fed-rate-tracker/divergence), CC BY 4.0',
+            rows: [{ id: 'USA', quarters: byQuarter }]
+          };
+          fs.writeFileSync('rate-forecast.json', JSON.stringify(out, null, 2) + '\\n');
+          console.log('Published market-implied Fed probabilities for ' + Object.keys(byQuarter).join(', '));
+          NODE
       - name: Publish changed data files
         run: |
           set -e
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add data-part-*.txt freshness.json version.json
+          git add data-part-*.txt freshness.json version.json rate-forecast.json
           if git diff --cached --quiet; then
             echo "No new data to publish"
             exit 0
