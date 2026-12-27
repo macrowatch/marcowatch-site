@@ -34,5 +34,17 @@ function attr(e,k){let v=e.getAttribute(k);if(!v)return;let s=asrc.get(e)||{},o=
 function scan(root){if(root.nodeType===3){node(root);return;}if(root.nodeType!==1&&root!==document)return;if(root.nodeType===1)['aria-label','title','placeholder','alt'].forEach(k=>attr(root,k));let w=document.createTreeWalker(root,NodeFilter.SHOW_TEXT),n;while(n=w.nextNode())node(n);if(root.querySelectorAll)root.querySelectorAll('[aria-label],[title],[placeholder],[alt]').forEach(e=>['aria-label','title','placeholder','alt'].forEach(k=>attr(e,k)));}
 function apply(){document.documentElement.lang=lang;document.documentElement.dir=lang==='ar'?'rtl':'ltr';scan(document);let s=document.getElementById('mwLanguage');if(s)s.value=lang;}
 function init(){try{let v=localStorage.getItem('macrowatch-language');if(codes.includes(v))lang=v;}catch(e){}let header=document.querySelector('header');if(header){let bar=document.getElementById('mwLanguageBar'),s=document.getElementById('mwLanguage');if(!s){if(!bar){bar=document.createElement('div');bar.id='mwLanguageBar';header.insertBefore(bar,header.firstChild)}s=document.createElement('select');s.id='mwLanguage';bar.appendChild(s);codes.forEach(c=>{let o=document.createElement('option');o.value=c;o.textContent=names[c];s.appendChild(o)})}if(!bar){bar=s.parentElement;bar.id='mwLanguageBar'}bar.style.cssText='width:100%;max-width:1200px;margin:0 auto 10px;padding:8px 12px;box-sizing:border-box;display:flex;justify-content:flex-end;align-items:center;position:relative;z-index:9999;background:var(--page-top,transparent)';s.setAttribute('aria-label','Language / Sprache');s.style.cssText='display:block;min-width:150px;max-width:180px;padding:10px 14px;border-radius:9px;border:2px solid var(--accent,#74d4c4);background:var(--control,#202c40);color:var(--text,#edf3ff);font:700 15px system-ui,sans-serif;cursor:pointer;box-shadow:0 2px 8px #0004';s.innerHTML='';codes.forEach(c=>{let o=document.createElement('option');o.value=c;o.textContent=names[c];s.appendChild(o)});s.value=lang;if(!s.dataset.i18nBound){s.addEventListener('change',()=>{lang=s.value;try{localStorage.setItem('macrowatch-language',lang)}catch(e){}apply()});s.dataset.i18nBound='1'}}let st=document.createElement('style');st.textContent='html[dir=rtl] body{text-align:right}html[dir=rtl] .mw-top,html[dir=rtl] header,html[dir=rtl] nav{direction:rtl}html[dir=rtl] svg,html[dir=rtl] canvas,html[dir=rtl] .hm-wrap,html[dir=rtl] .chart-big,html[dir=rtl] .spark{direction:ltr}html[dir=rtl] input,html[dir=rtl] select,html[dir=rtl] textarea{direction:rtl;text-align:right}#mwLanguageBar{display:flex!important;visibility:visible!important;opacity:1!important}#mwLanguage{flex:0 0 auto;visibility:visible!important;opacity:1!important}';document.head.appendChild(st);apply();new MutationObserver(rs=>rs.forEach(r=>{if(r.type==='characterData')node(r.target);else r.addedNodes.forEach(n=>{if(n.nodeType===1||n.nodeType===3)scan(n)})})).observe(document.body,{subtree:true,childList:true,characterData:true});}
+
+// Central language handler: works for the selector already present in the HTML
+// as well as a selector created later by init().
+function setLanguage(next){
+  if(!codes.includes(next)) return;
+  lang=next;
+  try{localStorage.setItem('macrowatch-language',lang)}catch(e){}
+  apply();
+}
+document.addEventListener('change',function(e){
+  if(e.target && e.target.id==='mwLanguage') setLanguage(e.target.value);
+},true);
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init();
 })();
