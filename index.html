@@ -2926,7 +2926,7 @@ refresh();
     <h3>Markterwartung · kommende Quartale</h3>
     <p class="hm-policy-note">Wahrscheinlichkeiten für erwartete Leitzins-Zielkorridore. Nicht verfügbare Länder bleiben leer.</p>
     <div id="cbRateForecastTable">—</div>
-    <p class="hm-policy-note">USA: <a href="https://www.cmegroup.com/markets/interest-rates/cme-fedwatch-tool" target="_blank" rel="noopener">CME FedWatch</a></p>
+    <p class="hm-policy-note">USA: <a href="https://predictionmarketspicks.com/data/fed-odds-api" target="_blank" rel="noopener">PredictionMarketsPicks · Futures-Wahrscheinlichkeiten</a></p>
   </div>
   <p class="hm-note">Monatliche Änderung der Bilanzsumme (Fed, BoJ, EZB, BoE). <b>Grün</b> = Ausweitung, <b>Gelb</b> = stabil, <b>Rot</b> = Schrumpfung. Klick öffnet die <b>volle Historie</b>.</p>
   <div class="hm-legend">
@@ -3031,13 +3031,13 @@ refresh();
   function paintRateForecast(){
     var host=document.getElementById('cbRateForecastTable');
     if(!host)return;
-    var rows=forecast&&Array.isArray(forecast.rows)?forecast.rows:[];
+    var rows=forecast&&Array.isArray(forecast.rows)?forecast.rows:[];\n    var info=document.getElementById('cbRateForecastMeta');\n    if(info)info.textContent=forecast&&forecast.updatedAt?' · Datenstand '+new Date(forecast.updatedAt).toLocaleString('de-DE')+(forecast.source?' · '+forecast.source:'')+(forecast.attribution?' · '+forecast.attribution:''):' · Marktdaten werden geladen';
     var quarters=[];
     var now=new Date();
     var startYear=now.getFullYear(), startQ=Math.floor(now.getMonth()/3)+1;
     for(var i=0;i<4;i++){var absolute=startQ+i,q=absolute%4+1,y=startYear+Math.floor(absolute/4);quarters.push({key:y+'-Q'+q,label:'Q'+q+' '+y});}
     var html='<table><thead><tr><th>Land / Quelle</th>'+quarters.map(function(q){return '<th>'+q.label+'</th>';}).join('')+'</tr></thead><tbody>';
-    [{id:'USA',name:'USA · CME FedWatch'},{id:'EUR',name:'Eurozone'},{id:'JPN',name:'Japan'},{id:'GBR',name:'UK'}].forEach(function(country){
+    [{id:'USA',name:'USA · Fed-Funds-Futures'},{id:'EUR',name:'Eurozone'},{id:'JPN',name:'Japan'},{id:'GBR',name:'UK'}].forEach(function(country){
       var row=rows.find(function(r){return String(r.id||'').toUpperCase()===country.id;});
       html+='<tr><td>'+country.name+'</td>';
       quarters.forEach(function(q){
@@ -3059,8 +3059,8 @@ refresh();
   function loadPolicy(){
     fetch('./data.json?policy='+Date.now(),{cache:'no-store'}).then(function(r){if(!r.ok)throw new Error('HTTP '+r.status);return r.json();}).then(function(j){
       policy=j&&j.heatmap&&j.heatmap.cbPolicy||null;
-      forecast=j&&j.heatmap&&j.heatmap.rateForecast||null;
-      paintRateForecast();
+      forecast=null;paintRateForecast();
+      fetch('./rate-forecast.json?forecast='+Date.now(),{cache:'no-store'}).then(function(r){if(!r.ok)throw new Error('HTTP '+r.status);return r.json();}).then(function(f){forecast=f;paintRateForecast();}).catch(function(){forecast=null;paintRateForecast();});
       if(mode==='policy'&&policy&&policy.rows&&policy.rows.length)setMode('balance'),setMode('policy');
     }).catch(function(){if(mode==='policy')table.innerHTML='<p class="hm-empty">BIS-Daten konnten nicht geladen werden. Der nächste automatische Datenlauf versucht es erneut.</p>';});
   }
