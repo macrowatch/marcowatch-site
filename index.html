@@ -2921,6 +2921,13 @@ refresh();
     <button type="button" class="active" data-hm-mode="balance">Zentralbank-Bilanzen</button>
     <button type="button" data-hm-mode="policy">Leitzinsentscheidungen</button>
   </div>
+  <button type="button" id="cbHmExpand" class="hm-expand-btn">Heatmap vergrößern</button>
+  <div id="cbRateForecast" class="hm-rate-forecast" aria-live="polite">
+    <h3>Markterwartung · kommende Quartale</h3>
+    <p class="hm-policy-note">Wahrscheinlichkeiten für erwartete Leitzins-Zielkorridore. Nicht verfügbare Länder bleiben leer.</p>
+    <div id="cbRateForecastTable">—</div>
+    <p class="hm-policy-note">USA: <a href="https://www.cmegroup.com/markets/interest-rates/cme-fedwatch-tool.html" target="_blank" rel="noopener">CME FedWatch</a></p>
+  </div>
   <p class="hm-note">Monatliche Änderung der Bilanzsumme (Fed, BoJ, EZB, BoE). <b>Grün</b> = Ausweitung, <b>Gelb</b> = stabil, <b>Rot</b> = Schrumpfung. Klick öffnet die <b>volle Historie</b>.</p>
   <div class="hm-legend">
     <span>Ausweitung</span>
@@ -2935,6 +2942,14 @@ refresh();
 #cbHeatmap .hm-mode-switch button{appearance:none;padding:7px 11px;border:1px solid var(--line);border-radius:5px;background:var(--bg);color:var(--text);font:600 12px system-ui;cursor:pointer}
 #cbHeatmap .hm-mode-switch button.active{background:var(--accent);border-color:var(--accent);color:#fff}
 #cbHeatmap .hm-policy-note{font-size:11px;color:var(--muted);margin:0 0 8px}
+#cbHeatmap .hm-expand-btn{display:block;margin:8px 0 12px;padding:8px 12px;border:1px solid var(--line);border-radius:6px;background:var(--panel);color:var(--text);font:600 12px system-ui;cursor:pointer}
+#cbHeatmap .hm-rate-forecast{margin:12px 0;padding:10px;border:1px solid var(--line);border-radius:7px;background:var(--panel);color:var(--text)}
+#cbHeatmap .hm-rate-forecast h3{font-size:13px;margin:0 0 6px}
+#cbHeatmap .hm-rate-forecast table{width:100%;border-collapse:collapse;font-size:11px}
+#cbHeatmap .hm-rate-forecast th,#cbHeatmap .hm-rate-forecast td{padding:6px 5px;border-bottom:1px solid var(--line);text-align:center}
+#cbHeatmap .hm-rate-forecast th:first-child,#cbHeatmap .hm-rate-forecast td:first-child{text-align:left}
+#cbHeatmap .hm-rate-forecast .hm-prob{font-weight:700;border-radius:4px}
+
 #cbHeatmap .hm-policy-grid{display:grid;gap:1px;width:max-content;min-width:100%;align-items:stretch}
 #cbHeatmap .hm-policy-grid .hm-lab{position:sticky;left:0;z-index:2;background:var(--panel);color:var(--text);font-size:9px;font-weight:600;display:flex;align-items:center;min-width:82px;padding:0 5px}
 #cbHeatmap .hm-policy-grid .hm-mh{font-size:7px;color:var(--muted);text-align:center;min-width:12px;padding:2px 0}
@@ -2954,7 +2969,7 @@ refresh();
   var title=document.getElementById('cbHmTitle');
   var count=document.getElementById('cbHmCount');
   var originalTable='',originalMeta='',originalDlg='',originalTitle='';
-  var mode='balance', policy=null;
+  var mode='balance', policy=null, forecast=null;
   window.__cbHmMode='balance';
   var buttons=section.querySelectorAll('[data-hm-mode]');
   function monthsOf(hm){
@@ -3013,13 +3028,41 @@ refresh();
     if(title&&title.firstChild)title.firstChild.textContent='Leitzinsentscheidungen · volle Historie ';
     if(count)count.textContent='('+monthsOf(policy).length+' Monate · '+policy.rows.length+' Zentralbanken)';
   }
+  function paintRateForecast(){
+    var host=document.getElementById('cbRateForecastTable');
+    if(!host)return;
+    var rows=forecast&&Array.isArray(forecast.rows)?forecast.rows:[];
+    var quarters=[];
+    var now=new Date();
+    var startYear=now.getFullYear(), startQ=Math.floor(now.getMonth()/3);
+    for(var i=0;i<4;i++){var q=(startQ+i)%4+1,y=startYear+Math.floor((startQ+i)/4);quarters.push({key:y+'-Q'+q,label:'Q'+q+' '+y});}
+    var html='<table><thead><tr><th>Land / Quelle</th>'+quarters.map(function(q){return '<th>'+q.label+'</th>';}).join('')+'</tr></thead><tbody>';
+    [{id:'USA',name:'USA · CME FedWatch'},{id:'EUR',name:'Eurozone'},{id:'JPN',name:'Japan'},{id:'GBR',name:'UK'}].forEach(function(country){
+      var row=rows.find(function(r){return String(r.id||'').toUpperCase()===country.id;});
+      html+='<tr><td>'+country.name+'</td>';
+      quarters.forEach(function(q){
+        var v=row&&row.quarters&&row.quarters[q.key];
+        var pct=v&&Number.isFinite(Number(v.probability))?Number(v.probability):null;
+        var bg=pct===null?'transparent':(pct>=70?'#1b7a4a':pct>=40?'#c9a227':'#9f1239');
+        html+='<td class="hm-prob" style="background:'+bg+';color:'+(pct===null?'var(--muted)':'#fff')+'">'+(pct===null?'':pct.toFixed(1)+'%')+'</td>';
+      });
+      html+='</tr>';
+    });
+    html+='</tbody></table>';
+    host.innerHTML=html;
+  }
   function loadPolicy(){
     fetch('./data.json?policy='+Date.now(),{cache:'no-store'}).then(function(r){if(!r.ok)throw new Error('HTTP '+r.status);return r.json();}).then(function(j){
       policy=j&&j.heatmap&&j.heatmap.cbPolicy||null;
+      forecast=j&&j.heatmap&&j.heatmap.rateForecast||null;
+      paintRateForecast();
       if(mode==='policy'&&policy&&policy.rows&&policy.rows.length)setMode('balance'),setMode('policy');
     }).catch(function(){if(mode==='policy')table.innerHTML='<p class="hm-empty">BIS-Daten konnten nicht geladen werden. Der nächste automatische Datenlauf versucht es erneut.</p>';});
   }
   buttons.forEach(function(b){b.addEventListener('click',function(e){e.preventDefault();e.stopPropagation();setMode(b.dataset.hmMode);});});
+  var expand=document.getElementById('cbHmExpand');
+  if(expand)expand.addEventListener('click',function(e){e.preventDefault();e.stopPropagation();window.__openCbHmDialog&&window.__openCbHmDialog();});
+
   loadPolicy();
   setInterval(function(){if(!document.hidden)loadPolicy();},15*60*1000);
 })();
@@ -3150,6 +3193,7 @@ refresh();
       setTimeout(function(){ fillDlg(); }, 50);
       setTimeout(function(){ fillDlg(); }, 200);
     }
+    window.__openCbHmDialog = openDlg;
     if(getHm() && getHm().rows && getHm().rows.length){
       show();
       return;
