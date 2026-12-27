@@ -3168,8 +3168,16 @@ refresh();
     }
   }
   function fillDlg(){
-    if(window.__cbHmMode==='policy') return true;
     var body = document.getElementById('cbHmDlgBody');
+    if(window.__cbHmMode==='policy'){
+      var activeTable = document.getElementById('cbHeatmapTable');
+      var activeTitle = document.getElementById('cbHmTitle');
+      var activeCount = document.getElementById('cbHmCount');
+      if(body && activeTable) body.innerHTML = activeTable.innerHTML;
+      if(activeTitle && activeTitle.firstChild) activeTitle.firstChild.textContent = 'Leitzinsentscheidungen · volle Historie ';
+      if(activeCount) activeCount.textContent = ' (Markterwartungen integriert)';
+      return !!(body && activeTable && activeTable.innerHTML);
+    }
     var cnt = document.getElementById('cbHmCount');
     if(!body) return false;
     var hm = getHm();
