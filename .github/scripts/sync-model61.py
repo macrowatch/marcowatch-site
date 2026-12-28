@@ -1,6 +1,6 @@
 """Deployment-only validation of the public model snapshot.
 No private model computation, portfolio information or credentials."""
-import json,math,re,sys
+import argparse,base64,gzip,io,json,math,re,sys
 from datetime import datetime
 from pathlib import Path
 
@@ -24,6 +24,7 @@ def number(x,lo=-math.inf,hi=math.inf):
     check(type(x) in (float,int) and math.isfinite(x) and lo<=x<=hi)
 def ticker(t):
     check(isinstance(t,str) and TICKER.fullmatch(t));return t
+def normal(t):return re.sub(r"^([A-Z0-9]+)[.]([A-Z])$",r"\1-\2",t)
 def validate(a):
     full=a.get("schema")=="macrowatch-modell61-v2"
     check(set(a)==(FIELDS|{"universe","missing"} if full else FIELDS) and (full or a.get("schema")=="macrowatch-modell61-v1") and a["status"] in (("live","partial","blocked") if full else ("archive","live","blocked")))
@@ -72,12 +73,37 @@ def validate(a):
             check(day(p["termin"])>a["asof"] and day(p["spaetester_ausstieg"])>=p["termin"])
         else:check(i["handel"] is None and i["grund"] in REASONS)
         rows[t]=i
-    if full:check(not set(a["missing"])&set(rows))
+    if full:check(len({normal(t) for t in [*a["missing"],*rows]})==a["checked"])
     count=sum(i["status"]=="Modellidee" for i in rows.values())
     check(count==a["qualified"])
     for field,n,status in (("selected",count,"Modellidee"),("observation",len(rows)-count,"Abwarten")):
         x=a[field];check(isinstance(x,list) and len(x)==len(set(x))==min(5,n) and all(ticker(t) in rows and rows[t]["status"]==status for t in x))
     return a
+PACK_SCHEMA="macrowatch-modell61-gzip-v1"
+MAX_JSON=12_000_000
+MAX_PACK=3_000_000
+def decode(raw):
+    """Support plain legacy snapshots and losslessly compressed full-market files."""
+    check(len(raw.encode("utf-8"))<=MAX_JSON)
+    a=json.loads(raw)
+    if a.get("schema")==PACK_SCHEMA:
+        check(set(a)=={"schema","encoding","payload"} and a["encoding"]=="gzip+base64" and isinstance(a["payload"],str) and len(a["payload"])<=MAX_PACK)
+        compressed=base64.b64decode(a["payload"],validate=True)
+        with gzip.GzipFile(fileobj=io.BytesIO(compressed),mode="rb") as f:
+            flat=f.read(MAX_JSON+1)
+        check(len(flat)<=MAX_JSON)
+        a=json.loads(flat.decode("utf-8"))
+    return validate(a)
+
+def compact(a):
+    flat=json.dumps(validate(a),ensure_ascii=False,allow_nan=False,separators=(",",":")).encode("utf-8")
+    check(len(flat)<=MAX_JSON)
+    payload=base64.b64encode(gzip.compress(flat,compresslevel=9,mtime=0)).decode("ascii")
+    check(len(payload)<=MAX_PACK)
+    raw=json.dumps({"schema":PACK_SCHEMA,"encoding":"gzip+base64","payload":payload},separators=(",",":"))+"\n"
+    check(decode(raw)==a)
+    return raw
+
 def forward(a,b):
     # A same-session first live result is immutable; only a later attempt can
     # mark an old snapshot blocked. Same-day archive may be upgraded to live.
@@ -88,11 +114,20 @@ def forward(a,b):
     if a["asof"]==b["asof"] and a["attempt_date"]==b["attempt_date"] and a["status"]==b["status"] and timestamp(a["checked_at"])<=timestamp(b["checked_at"]):return False
     return True
 def main():
-    incoming,target=map(Path,sys.argv[1:])
-    raw=incoming.read_text(encoding="utf-8")
-    a=validate(json.loads(raw))
+    parser=argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("incoming",type=Path);parser.add_argument("target",type=Path)
+    g=parser.add_mutually_exclusive_group();g.add_argument("--pack",action="store_true");g.add_argument("--unpack",action="store_true")
+    args=parser.parse_args();incoming,target=args.incoming,args.target
+    raw=incoming.read_text(encoding="utf-8");a=decode(raw)
+    if args.pack:
+        target.write_text(compact(a),encoding="utf-8")
+        print("Packed complete public model snapshot:",a["checked"],"tickers, bytes:",target.stat().st_size)
+        return
+    if args.unpack:
+        target.write_text(json.dumps(a,ensure_ascii=False,allow_nan=False,separators=(",",":"))+"\n",encoding="utf-8")
+        return
     if target.exists():
-        b=validate(json.loads(target.read_text(encoding="utf-8")))
+        b=decode(target.read_text(encoding="utf-8"))
         if not forward(a,b):
             print("Already published or no forward update; no change.")
             return

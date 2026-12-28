@@ -8,7 +8,24 @@
   const usd=x=>Number.isFinite(x)?x.toLocaleString('de-DE',{minimumFractionDigits:2,maximumFractionDigits:2})+' USD':'–';
   const day=d=>d?new Date(d+'T12:00:00Z').toLocaleDateString('de-DE',{timeZone:'UTC'}):'–';
   const time=d=>d?new Date(d).toLocaleString('de-DE',{timeZone:'Europe/Berlin',dateStyle:'short',timeStyle:'short'})+' Uhr':'–';
-  let data=null,selected=null,loading=false,connectionError=false,page=0; const pageSize=100;
+  let data=null,selected=null,loading=false,connectionError=false,page=0;
+  let directory=new Map(),ordered=[],pendingQuery=null; const pageSize=100;
+  // Match the ingestion alias rules, and accept the exchange prefixes used
+  // by common quote sites. Never confuse two distinct listed share classes.
+  function normalizeTicker(value){
+    return String(value??'').trim().toUpperCase()
+      .replace(/^(?:NASDAQ|NYSE|NYSEARCA|NYSEAMERICAN|AMEX|BATS|CBOE):\s*/,'')
+      .replace(/^([A-Z0-9]+)[./ ]([A-Z])$/,'$1-$2');
+  }
+  function reindex(a){
+    directory=new Map();
+    for(const i of a.items)directory.set(normalizeTicker(i.ticker),i);
+    for(const t of a.missing||[])directory.set(normalizeTicker(t),{ticker:t,missing:true});
+    ordered=[...directory.values()].sort((a,b)=>a.ticker.localeCompare(b.ticker));
+  }
+  function tickerOK(t){return typeof t==='string'&&/^[A-Z0-9][A-Z0-9.-]{0,13}$/.test(t);}
+  function currentAssessment(){return Boolean(data&&!connectionError&&data.schema==='macrowatch-modell61-v2'&&['live','partial'].includes(data.status)&&Date.now()<Date.parse(data.entry_deadline));}
+
   const validNumber=(v,lo,hi)=>typeof v==='number'&&Number.isFinite(v)&&v>=lo&&v<=hi;
   const dateOK=x=>typeof x==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(x);
   const dir=x=>Object.hasOwn(directions,x);
@@ -21,9 +38,10 @@
       const covered=Object.values(a.universe.markets).every(x=>x.evaluated>=.8*x.members);
       if(a.status!=='blocked'&&(a.status==='live')!==covered)return false;
     }else if(a.checked!==70||a.items.length!==70)return false;
-    const m=new Map();
+    const m=new Map(),canonical=new Set();
     for(const i of a.items){
-      if(!i||typeof i.ticker!=='string'||!/^[A-Z0-9][A-Z0-9.-]{0,13}$/.test(i.ticker)||m.has(i.ticker)||!dir(i.trend)||!['Modellidee','Abwarten'].includes(i.status))return false;
+      if(!i||!tickerOK(i.ticker)||m.has(i.ticker)||canonical.has(normalizeTicker(i.ticker))||!dir(i.trend)||!['Modellidee','Abwarten'].includes(i.status))return false;
+      canonical.add(normalizeTicker(i.ticker));
       for(const h of ['5','20','60']){
         const f=i.forecast?.[h];if(!f||!dir(f.richtung)||!dateOK(f.ziel)||!['ab','seit','auf'].every(k=>validNumber(f.p?.[k],0,1))||Math.abs(f.p.ab+f.p.seit+f.p.auf-1)>0.0001)return false;
       }
@@ -32,11 +50,12 @@
       }else if(i.handel!==null||typeof i.grund!=='string')return false;
       m.set(i.ticker,i);
     }
+    if(full){for(const t of a.missing){const k=normalizeTicker(t);if(!tickerOK(t)||canonical.has(k))return false;canonical.add(k);}if(canonical.size!==a.checked)return false;}
     const count=a.items.filter(i=>i.status==='Modellidee').length;
     return a.qualified===count&&a.selected.length===Math.min(5,count)&&a.observation.length===Math.min(5,a.items.length-count)&&new Set(a.selected).size===a.selected.length&&new Set(a.observation).size===a.observation.length&&a.selected.every(t=>m.get(t)?.status==='Modellidee')&&a.observation.every(t=>m.get(t)?.status==='Abwarten');
   }
   function live(){return Boolean(data&&!connectionError&&data.schema==='macrowatch-modell61-v2'&&data.status==='live'&&Date.now()<Date.parse(data.entry_deadline))}
-  function item(t){return data?.items.find(i=>i.ticker===t)}
+  function item(t){return directory.get(normalizeTicker(t))}
   $('theme').onclick=()=>{const r=document.documentElement;r.dataset.theme=r.dataset.theme==='light'?'dark':'light';try{localStorage.setItem('macrowatch-theme',r.dataset.theme)}catch{}};
   function renderStatus(){
     const a=data,ok=live();
@@ -69,61 +88,100 @@
     if(!data)return;
     $('trades').replaceChildren(...(live()&&data.selected.length?data.selected.map(t=>row(t,true)):[el('p',live()?'Kein qualifizierter Handelsplan – Abwarten.':'Kein aktuelles Handelssignal. Historische Ideen sind nicht mehr zur Ausführung freigegeben.','empty')]));
     $('watches').replaceChildren(...(data.observation.length?data.observation.map(t=>row(t,false)):[el('p','Keine weiteren Beobachtungswerte.','empty')]));
-    $('symbols').replaceChildren(...[...data.items.map(i=>i.ticker),...(data.missing||[])].map(t=>{const o=el('option');o.value=t;return o}));
+    // Datalist is rebuilt only on a new verified snapshot (not per keystroke).
   }
   function probability(f,k){
     const r=el('div',undefined,'probline '+({ab:'down',seit:'side',auf:'up'})[k]);r.append(el('span',directions[k]),el('b',pct(f.p[k])));const bar=el('span',undefined,'probbar'),fill=el('i');fill.style.width=(100*f.p[k])+'%';bar.append(fill);r.append(bar);return r;
   }
   function metric(label,value){const d=el('div');d.append(el('small',label),el('strong',value));return d}
   function renderDetail(){
-    const i=item(selected),body=$('detailBody');
-    if(!i){$('detailTitle').textContent='Einzelanalyse';$('detailSub').textContent='Wähle eine Aktie oder gib einen Ticker ein.';$('detailTag').hidden=true;body.replaceChildren();return}
-    $('detailTitle').textContent=i.ticker;$('detailSub').textContent='Modellstand '+day(data.asof)+' · Trend: '+directions[i.trend];$('detailTag').hidden=false;
+    const i=item(selected),body=$('detailBody'),title=$('detailTitle'),sub=$('detailSub'),badge=$('detailTag');
+    badge.hidden=false;badge.className='state-chip stale';
+    if(!selected){title.textContent='Einzelanalyse';sub.textContent='Wähle eine Aktie oder gib einen Ticker ein.';badge.hidden=true;body.replaceChildren();return}
+    if(!i){
+      title.textContent=selected;sub.textContent=data?'Kein verfügbarer Modell-Datensatz · Stand '+day(data.asof):'Modelldaten werden geladen.';
+      badge.textContent=data?.schema==='macrowatch-modell61-v2'?'Nicht im Datenstand':'Bewertung ausstehend';
+      body.replaceChildren(el('p',!data?'Noch kein überprüfter Datenstand geladen.':data.schema==='macrowatch-modell61-v1'?'Der gezeigte Datenstand enthält nur den historischen 70-Aktien-Test. Die erste Vollmarkt-Bewertung steht noch aus. Aus diesem Archiv lässt sich die Indexzugehörigkeit nicht ableiten.':'Dieser Ticker ist im geladenen Aktienuniversum nicht vorhanden. Prüfe das Börsenkürzel.','empty'));
+      return;
+    }
+    title.textContent=i.ticker;
+    if(i.missing){
+      sub.textContent='Im Aktienuniversum erfasst · Prüfung vom '+day(data.asof);badge.textContent='Daten fehlen';
+      body.replaceChildren(el('p','Die Aktie wurde erfasst, konnte mit den verfügbaren Pflichtdaten jedoch nicht vollständig bewertet werden. Es liegen keine verifizierten Prognosen oder Handelspläne vor.','empty'),el('p','Keine alten oder geschätzten Werte als Ersatz.','muted'));
+      return;
+    }
+    sub.textContent='Modellstand '+day(data.asof)+' · Trend: '+directions[i.trend];
     const runnable=live()&&data.selected.includes(i.ticker);
-    $('detailTag').textContent=runnable?'Modellidee':live()?'Beobachtung / Abwarten':'Historische Bewertung';
-    $('detailTag').className='state-chip '+(runnable?'live':'stale');
+    const fresh=currentAssessment();
+    badge.textContent=runnable?'Tagesidee':!fresh?'Historische Bewertung':i.handel?'Qualifiziert · nicht freigegeben':'Bewertet · Abwarten';
+    badge.className='state-chip '+(runnable?'live':'stale');
     const g=el('div',undefined,'forecast-grid');
     for(const h of ['5','20','60']){
       const f=i.forecast[h],c=el('div',undefined,'forecast-cell');c.append(el('small',h+' Handelstage · bis '+day(f.ziel)),el('h3',directions[f.richtung],dclass[f.richtung]),...['ab','seit','auf'].map(k=>probability(f,k)));g.append(c);
     }
     const p=el('div',undefined,'plan');
-    if(runnable&&i.handel){
-      const a=i.handel;p.append(el('b','Modell-Handelsplan · nur Simulation'),el('p','Nächste Sitzung '+day(a.termin)+' · spätestens bis '+day(a.spaetester_ausstieg), 'muted'));
+    if(i.handel){
+      const a=i.handel;p.append(el('b',runnable?'Modell-Handelsplan · nur Simulation':'Berechneter Modell-Handelsplan · keine aktuelle Freigabe'),el('p','Einstiegssitzung '+day(a.termin)+' · spätestens bis '+day(a.spaetester_ausstieg), 'muted'));
       const z=el('div',undefined,'plan-grid');z.append(metric('Einstieg',a.einstieg==='Open'?'Eröffnung':'Limit '+usd(a.limit)),metric('Stop-Abstand',usd(a.stoppabstand)),metric('Ziel-Abstand',usd(a.zielabstand)),metric('Gewinnwahrsch. (kalibriert)',pct(a.gewinnwahrscheinlichkeit)),metric('Füllwahrsch.',pct(a.fuellwahrscheinlichkeit)),metric('Erwarteter Nettoertrag',pct(a.netto_erwartung)));p.append(z,el('p','Stop und Ziel sind Abstände vom tatsächlichen Ausführungskurs.','explain'));
+      if(!runnable)p.append(el('p',!fresh?'Historischer Modellstand – nicht als neue Handelsidee verwenden.':!live()?'Marktabdeckung nicht ausreichend – keine Handelsfreigabe.':'Nicht unter den freigegebenen fünf Tagesideen.','explain'));
     }else{
-      p.append(el('b','Keine aktuelle Handelsfreigabe'),el('p',!live()?'Historischer Modellstand – nicht als neue Handelsidee verwenden.':i.grund||'Nicht unter den freigegebenen Tagesideen.','explain'));
+      p.append(el('b','Keine Handelsfreigabe'),el('p',i.grund||'Kein qualifizierter Handelsplan.','explain'));
+      if(!fresh)p.append(el('p','Historischer Modellstand – nicht als neue Handelsidee verwenden.','muted'));
     }
     body.replaceChildren(g,p);
-    document.querySelectorAll('.model-row').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.ticker===selected)));
+    document.querySelectorAll('.model-row').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.ticker===i.ticker)));
   }
   function choose(t,focus=false){
-    if(!item(t))return;selected=t;$('q').value=t;$('hint').textContent='';renderDetail();
+    selected=normalizeTicker(t);$('q').value=item(selected)?.ticker||selected;$('hint').textContent='';renderDetail();
     if(focus){$('detail').focus({preventScroll:true});$('detail').scrollIntoView({block:'start',behavior:'smooth'})}
   }
   function allRows(){
     if(!data)return;
     const h=$('horizon').value,s=el('div',undefined,'all-scroll'),table=el('table'),head=el('thead'),hr=el('tr');
     const cols=['Aktie','Trend','Prognose','Klassenwahrsch.','Handelsstatus'];cols.forEach(c=>hr.append(el('th',c)));head.append(hr);table.append(head);
-    const tbody=el('tbody');const pages=Math.max(1,Math.ceil(data.items.length/pageSize));page=Math.min(page,pages-1);
+    const tbody=el('tbody');const pages=Math.max(1,Math.ceil(ordered.length/pageSize));page=Math.min(page,pages-1);
     $('pageInfo').textContent=(page+1)+' / '+pages;$('prevPage').disabled=page===0;$('nextPage').disabled=page>=pages-1;
-    [...data.items].sort((a,b)=>a.ticker.localeCompare(b.ticker)).slice(page*pageSize,(page+1)*pageSize).forEach(i=>{
-      const r=el('tr'),f=i.forecast[h],td=el('td'),b=el('button',i.ticker);b.type='button';b.onclick=()=>choose(i.ticker,true);td.append(b);r.append(td);
-      const vals=[directions[i.trend],directions[f.richtung],pct(f.p[f.richtung]),live()&&data.selected.includes(i.ticker)?'Modellidee':'Abwarten'];
-      vals.forEach((v,j)=>{const t=el('td',v,j===0?dclass[i.trend]:j===1?dclass[f.richtung]:'');t.dataset.label=cols[j+1];r.append(t)});tbody.append(r);
+    ordered.slice(page*pageSize,(page+1)*pageSize).forEach(i=>{
+      const r=el('tr'),f=i.forecast?.[h],td=el('td'),b=el('button',i.ticker);b.type='button';b.onclick=()=>choose(i.ticker,true);td.append(b);r.append(td);
+      const vals=i.missing?['–','–','–','Daten fehlen']:[directions[i.trend],directions[f.richtung],pct(f.p[f.richtung]),live()&&data.selected.includes(i.ticker)?'Tagesidee':i.handel?'Qualifiziert (keine Freigabe)':'Abwarten'];
+      vals.forEach((v,j)=>{const t=el('td',v,j===0?dclass[i.trend]:j===1?dclass[f?.richtung]:'');t.dataset.label=cols[j+1];r.append(t)});tbody.append(r);
     });table.append(tbody);s.append(table);$('allRows').replaceChildren(s);
   }
   $('horizon').onchange=allRows;$('prevPage').onclick=()=>{page=Math.max(0,page-1);allRows()};$('nextPage').onclick=()=>{page++;allRows()};
-  $('search').onsubmit=e=>{e.preventDefault();const t=$('q').value.trim().toUpperCase();if(item(t))choose(t,true);else $('hint').textContent=data?.missing?.includes(t)?'Aktie im Universum, aber heute keine ausreichenden Modelldaten.':data?'Dieser Ticker ist nicht im derzeit geprüften Aktienuniversum.':'Noch keine Modelldaten geladen.'};
-  function draw(){renderStatus();renderLists();if(data&&(!selected||!item(selected)))selected=data.selected[0]||data.observation[0]||data.items[0]?.ticker;renderDetail();allRows()}
+  $('search').onsubmit=e=>{
+    e.preventDefault();const t=normalizeTicker($('q').value);
+    if(!t){$('hint').textContent='Bitte einen Ticker eingeben.';return}
+    if(!tickerOK(t)){$('hint').textContent='Ungültiges Börsenkürzel. Beispiel: AAPL oder BRK-B.';return}
+    pendingQuery=t;choose(t,true);
+    if(!data)$('hint').textContent='Modelldaten werden geladen.';
+    else if(!item(t))$('hint').textContent=data.schema==='macrowatch-modell61-v1'?'Noch nicht im Vollmarkt bewertet.':'Ticker nicht im geladenen Universum gefunden.';
+  };
+  function draw(){
+    renderStatus();renderLists();
+    if(data&&!selected){selected=normalizeTicker(data.selected[0]||data.observation[0]||ordered[0]?.ticker);}
+    renderDetail();allRows()
+  }
+  async function decodeFeed(a){
+    if(a?.schema!=='macrowatch-modell61-gzip-v1')return a;
+    if(a.encoding!=='gzip+base64'||typeof a.payload!=='string'||a.payload.length>3000000||Object.keys(a).length!==3)throw Error('Ungültiger Datencontainer');
+    const bytes=Uint8Array.from(atob(a.payload),c=>c.charCodeAt(0));
+    const reader=new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip')).getReader();
+    const decoder=new TextDecoder('utf-8',{fatal:true});
+    let size=0,txt='';
+    try{for(;;){const {done,value}=await reader.read();if(done)break;size+=value.length;if(size>12000000)throw Error('Datencontainer zu groß');txt+=decoder.decode(value,{stream:true});}txt+=decoder.decode();return JSON.parse(txt)}
+    finally{reader.releaseLock()}
+  }
   async function refresh(){
     if(loading)return;loading=true;$('refresh').disabled=true;
     try{
       const urls=['modellwahl61.json','../docs/handel/modellwahl61.json'];
       // Prefer the canonical docs feed, but also check the normal relative file.
-      const res=await Promise.all(urls.map(async path=>{try{const r=await fetch(path,{cache:'no-store',signal:AbortSignal.timeout(12000)});if(!r.ok)return null;const a=await r.json();return valid(a)?a:null}catch{return null}}));
+      const res=await Promise.all(urls.map(async path=>{try{const r=await fetch(path,{cache:'no-store',signal:AbortSignal.timeout(12000)});if(!r.ok)return null;const a=await decodeFeed(await r.json());return valid(a)?a:null}catch{return null}}));
       const candidates=res.filter(Boolean).sort((a,b)=>b.asof.localeCompare(a.asof)||Date.parse(b.checked_at)-Date.parse(a.checked_at));
       if(!candidates.length)throw Error('Keine gültigen Modelldaten');
-      const next=candidates[0];if(!data||next.asof>data.asof||next.asof===data.asof&&Date.parse(next.checked_at)>=Date.parse(data.checked_at)){data=next;connectionError=false}else connectionError=true;
+      const next=candidates[0];if(!data||next.asof>data.asof||next.asof===data.asof&&Date.parse(next.checked_at)>=Date.parse(data.checked_at)){const changed=!data||next.manifest_sha256!==data.manifest_sha256||next.schema!==data.schema;data=next;connectionError=false;
+        if(changed){reindex(next);$('symbols').replaceChildren(...ordered.map(i=>{const o=el('option');o.value=i.ticker;o.label=i.missing?'Daten fehlen':'Modellbewertung verfügbar';return o}));page=0;}
+        if(pendingQuery&&item(pendingQuery))$('hint').textContent='';}else connectionError=true;
     }catch{connectionError=true}finally{loading=false;$('refresh').disabled=false;draw()}
   }
   $('refresh').onclick=refresh;
