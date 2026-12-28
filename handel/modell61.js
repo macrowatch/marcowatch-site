@@ -9,7 +9,7 @@
   const day=d=>d?new Date(d+'T12:00:00Z').toLocaleDateString('de-DE',{timeZone:'UTC'}):'–';
   const time=d=>d?new Date(d).toLocaleString('de-DE',{timeZone:'Europe/Berlin',dateStyle:'short',timeStyle:'short'})+' Uhr':'–';
   let data=null,selected=null,loading=false,connectionError=false,page=0;
-  let directory=new Map(),ordered=[],pendingQuery=null; const pageSize=100;
+  let directory=new Map(),ordered=[],pendingQuery=null,catalog=null; const pageSize=100;
   // Match the ingestion alias rules, and accept the exchange prefixes used
   // by common quote sites. Never confuse two distinct listed share classes.
   function normalizeTicker(value){
@@ -17,11 +17,27 @@
       .replace(/^(?:NASDAQ|NYSE|NYSEARCA|NYSEAMERICAN|AMEX|BATS|CBOE):\s*/,'')
       .replace(/^([A-Z0-9]+)[./ ]([A-Z])$/,'$1-$2');
   }
+  const markets=['Nasdaq','S&P 500','Russell 2000','NYSE','NYSE American'];
+  const reasons={short_price_history:'Zu kurze Kurshistorie für das vollständige Modell (333 Handelstage erforderlich).',price_data:'Keine ausreichend aktuellen und überprüften Kursdaten.',finra_data:'FINRA-Volumen- oder Short-Historie fehlt beziehungsweise ist zu kurz.',fundamental_data:'Erforderliche aktuelle Finanzberichte fehlen oder sind nicht nutzbar.',model_features:'Mindestens ein zwingendes Prognose- oder Handelsmerkmal fehlt.',time_limit:'Datenprüfung konnte im Zeitfenster nicht abgeschlossen werden.'};
+  function validCatalog(c){
+    if(c?.schema!=='macrowatch-stock-directory-v1'||!Number.isFinite(Date.parse(c.generated_at))||!c.symbols||!c.markets||Object.keys(c.markets).length!==5)return false;
+    const entries=Object.entries(c.symbols),counts=Object.fromEntries(markets.map(k=>[k,0]));
+    if(entries.length<2500||entries.length>12000)return false;
+    for(const [t,gs] of entries){
+      if(!tickerOK(t)||normalizeTicker(t)!==t||!Array.isArray(gs)||!gs.length||new Set(gs).size!==gs.length||gs.some(k=>!markets.includes(k)))return false;
+      for(const k of gs)counts[k]++;
+    }
+    const bounds=[[2500,8500],[495,510],[1700,2200],[1000,4000],[100,1000]];
+    return markets.every((k,j)=>{const a=c.markets[k];return a&&dateOK(a.asof)&&typeof a.source==='string'&&a.members===counts[k]&&a.members>=bounds[j][0]&&a.members<=bounds[j][1]});
+  }
   function reindex(a){
     directory=new Map();
-    for(const i of a.items)directory.set(normalizeTicker(i.ticker),i);
-    for(const t of a.missing||[])directory.set(normalizeTicker(t),{ticker:t,missing:true});
+    for(const [t,groups] of Object.entries(catalog?.symbols||{}))directory.set(t,{ticker:t,pending:true,groups});
+    for(const i of a?.items||[]){const t=normalizeTicker(i.ticker);directory.set(t,{...i,groups:directory.get(t)?.groups||[]});}
+    for(const x of a?.missing||[]){const t=normalizeTicker(x);directory.set(t,{ticker:x,missing:true,detail:a.missing_details?.[x],groups:directory.get(t)?.groups||[]});}
     ordered=[...directory.values()].sort((a,b)=>a.ticker.localeCompare(b.ticker));
+    $('symbols').replaceChildren(...ordered.map(i=>{const o=el('option');o.value=i.ticker;o.label=(i.pending?'Bewertung ausstehend':i.missing?'Teilbewertung / Daten fehlen':'Modellbewertung verfügbar')+(i.groups.length?' · '+i.groups.join(', '):'');return o}));
+    page=0;
   }
   function tickerOK(t){return typeof t==='string'&&/^[A-Z0-9][A-Z0-9.-]{0,13}$/.test(t);}
   function currentAssessment(){return Boolean(data&&!connectionError&&data.schema==='macrowatch-modell61-v2'&&['live','partial'].includes(data.status)&&Date.now()<Date.parse(data.entry_deadline));}
@@ -37,6 +53,10 @@
       if(!a.universe||!Array.isArray(a.missing)||a.universe.total!==a.checked||a.universe.evaluated!==a.items.length||a.universe.unavailable!==a.missing.length||a.checked!==a.items.length+a.missing.length||new Set(a.missing).size!==a.missing.length||!['Nasdaq','S&P 500','Russell 2000'].every(k=>{const x=a.universe.markets?.[k];return x&&Number.isInteger(x.members)&&Number.isInteger(x.evaluated)&&x.evaluated>=0&&x.evaluated<=x.members}))return false;
       const covered=Object.values(a.universe.markets).every(x=>x.evaluated>=.8*x.members);
       if(a.status!=='blocked'&&(a.status==='live')!==covered)return false;
+      if(a.missing_details){
+        if(Object.keys(a.missing_details).length!==a.missing.length)return false;
+        for(const t of a.missing){const d=a.missing_details[t];if(!d||!Object.hasOwn(reasons,d.reason)||!(d.sessions===null||Number.isInteger(d.sessions)&&d.sessions>=1&&d.sessions<=3000)||!(d.trend===null||dir(d.trend)&&d.sessions>=21)||d.reason==='short_price_history'&&!(d.sessions>=1&&d.sessions<333))return false}
+      }
     }else if(a.checked!==70||a.items.length!==70)return false;
     const m=new Map(),canonical=new Set();
     for(const i of a.items){
@@ -59,24 +79,33 @@
   $('theme').onclick=()=>{const r=document.documentElement;r.dataset.theme=r.dataset.theme==='light'?'dark':'light';try{localStorage.setItem('macrowatch-theme',r.dataset.theme)}catch{}};
   function renderStatus(){
     const a=data,ok=live();
-    if(!a){$('state').textContent='Nicht verfügbar';$('state').className='state-chip stale';$('statusText').textContent='Es ist noch kein verifizierter Modellstand verfügbar. Keine aktuellen Handelsideen.';return}
+    if(!a){$('state').textContent='Nicht verfügbar';$('state').className='state-chip stale';$('statusText').textContent='Es ist noch kein verifizierter Modellstand verfügbar. Keine aktuellen Handelsideen.';$('checked').textContent=catalog?Object.keys(catalog.symbols).length:'–';$('evaluated').textContent='–';renderCatalog();return}
     $('asof').textContent=day(a.asof);
     $('state').textContent=ok?'Aktueller Modellstand':a.status==='archive'||a.schema==='macrowatch-modell61-v1'?'Historischer Modelltest':a.status==='partial'?'Teilweise bewertbar':a.status==='blocked'||connectionError?'Neue Bewertung ausstehend':'Abgelaufener Modellstand';
     $('state').className='state-chip '+(ok?'live':'stale');
     $('statusText').textContent=ok?'Verifizierte Modellbewertung der letzten abgeschlossenen US-Sitzung. Neue Handelsideen stammen ausschließlich aus dem Modell.':
-      a.status==='partial'?'Vollständige Mitgliederliste geprüft, aber weniger als 80 % eines Marktes bewertbar. Keine Handelsfreigabe.':a.status==='archive'||a.schema==='macrowatch-modell61-v1'?'Historische Auswertung des '+day(a.asof)+' mit dem neuen Modell. Noch kein aktueller Live-Stand – die unten angezeigten Beobachtungen sind keine aktuellen Handelssignale.':
+      a.status==='partial'?'Vollständige Mitgliederliste geprüft, aber weniger als 80 % mindestens eines Marktes vollständig bewertbar. Keine Handelsfreigabe.':a.status==='archive'||a.schema==='macrowatch-modell61-v1'?'Historische Auswertung des '+day(a.asof)+' mit dem neuen Modell. Noch kein aktueller Live-Stand – die unten angezeigten Beobachtungen sind keine aktuellen Handelssignale.':
       'Keine gültige aktuelle Handelsfreigabe. '+(a.status==='blocked'?'Für den '+day(a.attempt_date)+' war keine vollständige neue Bewertung verfügbar. ':'')+'Letzter geprüfter Modellstand: '+day(a.asof)+'.';
     if(connectionError)$('statusText').textContent+=' Datenabruf momentan gestört.';
     $('checkedAt').textContent='Letzte Prüfung: '+time(a.checked_at)+' (Berlin)';
     $('deadline').textContent=a.entry_deadline?(ok?'Gültig bis US-Eröffnung: ':'Abgelaufen / gültig gewesen bis: ')+time(a.entry_deadline)+' (Berlin)':'Archiv · keine aktuelle Gültigkeit';
-    $('checked').textContent=a.checked;
+    $('checked').textContent=catalog?Object.keys(catalog.symbols).length:a.checked;
     $('evaluated').textContent=a.items.length;
     $('marketCoverage').textContent=a.universe?Object.entries(a.universe.markets).map(([k,v])=>k+': '+v.evaluated+' / '+v.members).join(' · ')+' · '+a.universe.unavailable+' ohne ausreichende Daten. Indexnähe: SPY-/IWM-Bestände; Überschneidungen einmal gezählt.':'Historischer 70-Aktien-Test; Vollmarkt-Screening eingerichtet, erster aktueller Lauf steht aus.';
+    renderCatalog();
     $('qualified').textContent=ok?a.qualified:a.qualified+' (nicht freigegeben)';
     $('watchcount').textContent=a.observation.length;
     $('long').textContent=ok&&a.selected.length?a.selected.join(' · '):'Abwarten';
     $('tradeDate').textContent=ok?day(a.asof):'Keine aktuelle Freigabe';
     $('watchLabel').textContent=ok||a.status==='partial'?'Beobachtung – keine Handelsfreigabe':'Historische Beobachtung · '+day(a.asof)+' · keine Handelsfreigabe';
+  }
+  function renderCatalog(){
+    const a=catalog,node=$('directoryStatus');
+    if(!a){node.textContent='Aktienverzeichnis wird geladen oder ist noch nicht verfügbar.';return;}
+    const summary=markets.map(k=>k+': '+a.markets[k].members.toLocaleString('de-DE')+' ('+day(a.markets[k].asof)+')').join(' · ');
+    const observed=Object.keys(a.symbols).length;
+    const assessed=[...directory.values()].filter(i=>!i.pending&&i.groups?.length).length;
+    node.textContent='Suchverzeichnis: '+observed.toLocaleString('de-DE')+' eindeutige Aktien · '+assessed.toLocaleString('de-DE')+' mit geladenem Modell-Prüfstand (inkl. Datenlücken) · '+summary+' · SPY/IWM sind Indexnäherungen. Verzeichnis und Modellstand sind getrennt.';
   }
   function row(t,trade){
     const i=item(t),f=i.forecast['5'];const b=el('button',undefined,'model-row');b.type='button';b.dataset.ticker=t;b.setAttribute('aria-pressed',String(t===selected));
@@ -100,17 +129,28 @@
     if(!selected){title.textContent='Einzelanalyse';sub.textContent='Wähle eine Aktie oder gib einen Ticker ein.';badge.hidden=true;body.replaceChildren();return}
     if(!i){
       title.textContent=selected;sub.textContent=data?'Kein verfügbarer Modell-Datensatz · Stand '+day(data.asof):'Modelldaten werden geladen.';
-      badge.textContent=data?.schema==='macrowatch-modell61-v2'?'Nicht im Datenstand':'Bewertung ausstehend';
-      body.replaceChildren(el('p',!data?'Noch kein überprüfter Datenstand geladen.':data.schema==='macrowatch-modell61-v1'?'Der gezeigte Datenstand enthält nur den historischen 70-Aktien-Test. Die erste Vollmarkt-Bewertung steht noch aus. Aus diesem Archiv lässt sich die Indexzugehörigkeit nicht ableiten.':'Dieser Ticker ist im geladenen Aktienuniversum nicht vorhanden. Prüfe das Börsenkürzel.','empty'));
+      badge.textContent=catalog?'Nicht im Suchverzeichnis':data?.schema==='macrowatch-modell61-v2'?'Nicht im Datenstand':'Bewertung ausstehend';
+      body.replaceChildren(el('p',catalog?'Dieser Ticker ist im geladenen Aktienverzeichnis und Modellstand nicht vorhanden. Börsenkürzel und Verzeichnisdatum prüfen.':!data?'Noch kein überprüfter Datenstand geladen.':data.schema==='macrowatch-modell61-v1'?'Der gezeigte Datenstand enthält nur den historischen 70-Aktien-Test. Die erste Vollmarkt-Bewertung steht noch aus. Aus diesem Archiv lässt sich die Indexzugehörigkeit nicht ableiten.':'Dieser Ticker ist im geladenen Aktienuniversum nicht vorhanden. Prüfe das Börsenkürzel.','empty'));
       return;
     }
     title.textContent=i.ticker;
-    if(i.missing){
-      sub.textContent='Im Aktienuniversum erfasst · Prüfung vom '+day(data.asof);badge.textContent='Daten fehlen';
-      body.replaceChildren(el('p','Die Aktie wurde erfasst, konnte mit den verfügbaren Pflichtdaten jedoch nicht vollständig bewertet werden. Es liegen keine verifizierten Prognosen oder Handelspläne vor.','empty'),el('p','Keine alten oder geschätzten Werte als Ersatz.','muted'));
+    const groups=i.groups?.length?' · '+i.groups.join(' / '):'';
+    if(i.pending){
+      sub.textContent='Im Aktienverzeichnis erfasst'+groups;badge.textContent='Bewertung ausstehend';
+      body.replaceChildren(el('p','Die Aktie ist im aktuellen Suchverzeichnis, aber noch ohne veröffentlichten Modell-Prüfstand. Trend, Prognose und Handelsplan stehen aus.','empty'));
       return;
     }
-    sub.textContent='Modellstand '+day(data.asof)+' · Trend: '+directions[i.trend];
+    if(i.missing){
+      const d=i.detail;
+      sub.textContent='Im Aktienuniversum erfasst · Prüfung vom '+day(data.asof)+groups;badge.textContent=d?.trend?'Trend bewertet · Prognose offen':'Daten fehlen';
+      const nodes=[];
+      if(d?.trend)nodes.push(el('h3','Trendnetzwerk: '+directions[d.trend],dclass[d.trend]));
+      if(Number.isInteger(d?.sessions))nodes.push(el('p','Überprüfte Kurshistorie: '+d.sessions+' Handelstage.'));
+      nodes.push(el('p',reasons[d?.reason]||'Die Aktie konnte mit den verfügbaren Pflichtdaten nicht vollständig bewertet werden.','empty'),el('p','Prognosen für 5 / 20 / 60 Handelstage und Handelsplan nicht freigegeben. Keine geschätzten Ersatzwerte.','muted'));
+      if(!currentAssessment())nodes.push(el('p','Historischer Prüfstand – keine aktuelle Handelsfreigabe.','muted'));
+      body.replaceChildren(...nodes);return;
+    }
+    sub.textContent='Modellstand '+day(data.asof)+' · Trend: '+directions[i.trend]+groups;
     const runnable=live()&&data.selected.includes(i.ticker);
     const fresh=currentAssessment();
     badge.textContent=runnable?'Tagesidee':!fresh?'Historische Bewertung':i.handel?'Qualifiziert · nicht freigegeben':'Bewertet · Abwarten';
@@ -136,14 +176,14 @@
     if(focus){$('detail').focus({preventScroll:true});$('detail').scrollIntoView({block:'start',behavior:'smooth'})}
   }
   function allRows(){
-    if(!data)return;
+    if(!data&&!catalog)return;
     const h=$('horizon').value,s=el('div',undefined,'all-scroll'),table=el('table'),head=el('thead'),hr=el('tr');
     const cols=['Aktie','Trend','Prognose','Klassenwahrsch.','Handelsstatus'];cols.forEach(c=>hr.append(el('th',c)));head.append(hr);table.append(head);
     const tbody=el('tbody');const pages=Math.max(1,Math.ceil(ordered.length/pageSize));page=Math.min(page,pages-1);
     $('pageInfo').textContent=(page+1)+' / '+pages;$('prevPage').disabled=page===0;$('nextPage').disabled=page>=pages-1;
     ordered.slice(page*pageSize,(page+1)*pageSize).forEach(i=>{
       const r=el('tr'),f=i.forecast?.[h],td=el('td'),b=el('button',i.ticker);b.type='button';b.onclick=()=>choose(i.ticker,true);td.append(b);r.append(td);
-      const vals=i.missing?['–','–','–','Daten fehlen']:[directions[i.trend],directions[f.richtung],pct(f.p[f.richtung]),live()&&data.selected.includes(i.ticker)?'Tagesidee':i.handel?'Qualifiziert (keine Freigabe)':'Abwarten'];
+      const vals=i.pending?['–','–','–','Bewertung ausstehend']:i.missing?[directions[i.detail?.trend]||'–','–','–',i.detail?.trend?'Trend bewertet':'Daten fehlen']:[directions[i.trend],directions[f.richtung],pct(f.p[f.richtung]),live()&&data.selected.includes(i.ticker)?'Tagesidee':i.handel?'Qualifiziert (keine Freigabe)':'Abwarten'];
       vals.forEach((v,j)=>{const t=el('td',v,j===0?dclass[i.trend]:j===1?dclass[f?.richtung]:'');t.dataset.label=cols[j+1];r.append(t)});tbody.append(r);
     });table.append(tbody);s.append(table);$('allRows').replaceChildren(s);
   }
@@ -153,12 +193,12 @@
     if(!t){$('hint').textContent='Bitte einen Ticker eingeben.';return}
     if(!tickerOK(t)){$('hint').textContent='Ungültiges Börsenkürzel. Beispiel: AAPL oder BRK-B.';return}
     pendingQuery=t;choose(t,true);
-    if(!data)$('hint').textContent='Modelldaten werden geladen.';
-    else if(!item(t))$('hint').textContent=data.schema==='macrowatch-modell61-v1'?'Noch nicht im Vollmarkt bewertet.':'Ticker nicht im geladenen Universum gefunden.';
+    if(!data&&!catalog)$('hint').textContent='Aktienverzeichnis und Modelldaten werden geladen.';
+    else if(!item(t))$('hint').textContent=catalog?'Ticker nicht im geladenen Suchverzeichnis gefunden.':data.schema==='macrowatch-modell61-v1'?'Noch nicht im Vollmarkt bewertet.':'Ticker nicht im geladenen Universum gefunden.';
   };
   function draw(){
     renderStatus();renderLists();
-    if(data&&!selected){selected=normalizeTicker(data.selected[0]||data.observation[0]||ordered[0]?.ticker);}
+    if((data||catalog)&&!selected){selected=normalizeTicker(data?.selected[0]||data?.observation[0]||ordered[0]?.ticker);}
     renderDetail();allRows()
   }
   async function decodeFeed(a){
@@ -174,18 +214,25 @@
   async function refresh(){
     if(loading)return;loading=true;$('refresh').disabled=true;
     try{
-      const urls=['modellwahl61.json','../docs/handel/modellwahl61.json'];
-      // Prefer the canonical docs feed, but also check the normal relative file.
-      const res=await Promise.all(urls.map(async path=>{try{const r=await fetch(path,{cache:'no-store',signal:AbortSignal.timeout(12000)});if(!r.ok)return null;const a=await decodeFeed(await r.json());return valid(a)?a:null}catch{return null}}));
+      const get=async path=>{try{const r=await fetch(path,{cache:'no-store',signal:AbortSignal.timeout(12000)});return r.ok?await r.json():null}catch{return null}};
+      const [direct,docs,stock]=await Promise.all([get('modellwahl61.json'),get('../docs/handel/modellwahl61.json'),get('aktienverzeichnis.json')]);
+      let changed=false;
+      if(validCatalog(stock)&&(!catalog||markets.every(k=>stock.markets[k].asof>=catalog.markets[k].asof)&&Date.parse(stock.generated_at)>=Date.parse(catalog.generated_at))){
+        changed=!catalog||stock.generated_at!==catalog.generated_at;catalog=stock;
+      }
+      const res=await Promise.all([direct,docs].map(async raw=>{try{const a=await decodeFeed(raw);return valid(a)?a:null}catch{return null}}));
       const candidates=res.filter(Boolean).sort((a,b)=>b.asof.localeCompare(a.asof)||Date.parse(b.checked_at)-Date.parse(a.checked_at));
-      if(!candidates.length)throw Error('Keine gültigen Modelldaten');
-      const next=candidates[0];if(!data||next.asof>data.asof||next.asof===data.asof&&Date.parse(next.checked_at)>=Date.parse(data.checked_at)){const changed=!data||next.manifest_sha256!==data.manifest_sha256||next.schema!==data.schema;data=next;connectionError=false;
-        if(changed){reindex(next);$('symbols').replaceChildren(...ordered.map(i=>{const o=el('option');o.value=i.ticker;o.label=i.missing?'Daten fehlen':'Modellbewertung verfügbar';return o}));page=0;}
-        if(pendingQuery&&item(pendingQuery))$('hint').textContent='';}else connectionError=true;
+      if(candidates.length){
+        const next=candidates[0];
+        if(!data||next.asof>data.asof||next.asof===data.asof&&Date.parse(next.checked_at)>=Date.parse(data.checked_at)){changed=changed||!data||next.manifest_sha256!==data.manifest_sha256||next.schema!==data.schema;data=next;connectionError=false;}
+        else connectionError=true;
+      }else connectionError=true;
+      if(changed)reindex(data);
+      if(pendingQuery&&item(pendingQuery))$('hint').textContent='';
     }catch{connectionError=true}finally{loading=false;$('refresh').disabled=false;draw()}
   }
   $('refresh').onclick=refresh;
   refresh();setInterval(()=>{if(!document.hidden)refresh()},120000);
-  setInterval(()=>{if(data&&!document.hidden)draw()},60000);
+  setInterval(()=>{if((data||catalog)&&!document.hidden)draw()},60000);
   document.addEventListener('visibilitychange',()=>{if(!document.hidden)refresh()});
 })();

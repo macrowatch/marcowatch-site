@@ -10,6 +10,9 @@ ROW={"ticker","trend","forecast","status","grund","handel"}
 PLAN={"einstieg","limit","stoppabstand","zielabstand","gewinnwahrscheinlichkeit","fuellwahrscheinlichkeit",
       "netto_erwartung","termin","spaetester_ausstieg"}
 DIRECTIONS={"ab","seit","auf"}
+MISSING_REASONS={"short_price_history","price_data","finra_data","fundamental_data","model_features","time_limit"}
+PRIMARY={"Nasdaq","S&P 500","Russell 2000"}
+EXPANDED=PRIMARY|{"NYSE","NYSE American"}
 REASONS={"Verkürzte Sitzung","Trend und Prognose abwärts","Kein qualifizierter Handelsplan"}
 TICKER=re.compile(r"[A-Z0-9][A-Z0-9.-]{0,13}")
 DATE=re.compile(r"\d{4}-\d{2}-\d{2}")
@@ -27,7 +30,7 @@ def ticker(t):
 def normal(t):return re.sub(r"^([A-Z0-9]+)[.]([A-Z])$",r"\1-\2",t)
 def validate(a):
     full=a.get("schema")=="macrowatch-modell61-v2"
-    check(set(a)==(FIELDS|{"universe","missing"} if full else FIELDS) and (full or a.get("schema")=="macrowatch-modell61-v1") and a["status"] in (("live","partial","blocked") if full else ("archive","live","blocked")))
+    check(set(a)==(FIELDS|{"universe","missing"}|({"missing_details"} if "missing_details" in a else set()) if full else FIELDS) and (full or a.get("schema")=="macrowatch-modell61-v1") and a["status"] in (("live","partial","blocked") if full else ("archive","live","blocked")))
     check(a["source"]=="Trend 5.4 · Prognose Meta 4.4 · Handel 6.1" and re.fullmatch(r"[a-f0-9]{64}",a["manifest_sha256"]))
     check(day(a["attempt_date"])>=day(a["asof"]));timestamp(a["checked_at"])
     if a["status"] in ("live","partial"):
@@ -40,11 +43,19 @@ def validate(a):
     check(isinstance(a["items"],list))
     if full:
         u=a["universe"];missing=a["missing"]
-        check(set(u)=={"total","evaluated","unavailable","markets"} and set(u["markets"])=={"Nasdaq","S&P 500","Russell 2000"})
+        check(set(u)=={"total","evaluated","unavailable","markets"} and set(u["markets"]) in (PRIMARY,EXPANDED))
         check(type(a["checked"]) is int and 2500<=a["checked"]<=10000 and a["checked"]==u["total"]==u["evaluated"]+u["unavailable"] and len(a["items"])==u["evaluated"])
         check(isinstance(missing,list) and len(missing)==len(set(missing))==u["unavailable"])
         for t in missing:ticker(t)
-        bounds={"Nasdaq":(2500,8500,"Nasdaq Trader Symbol Directory"),"S&P 500":(495,510,"SPY equity holdings (index proxy)"),"Russell 2000":(1700,2200,"IWM equity holdings (index proxy)")}
+        if "missing_details" in a:
+            details=a["missing_details"];check(isinstance(details,dict) and set(details)==set(missing))
+            for t,d in details.items():
+                check(set(d)=={"reason","sessions","trend"} and d["reason"] in MISSING_REASONS)
+                n=d["sessions"];tr=d["trend"]
+                check(n is None or type(n) is int and 1<=n<=3000)
+                check(tr is None or tr in DIRECTIONS and n is not None and n>=21)
+                check(d["reason"]!="short_price_history" or n is not None and n<333)
+        bounds={"Nasdaq":(2500,8500,"Nasdaq Trader Symbol Directory"),"S&P 500":(495,510,"SPY equity holdings (index proxy)"),"Russell 2000":(1700,2200,"IWM equity holdings (index proxy)"),"NYSE":(1000,4000,"Nasdaq Trader Other Listed Directory"),"NYSE American":(100,1000,"Nasdaq Trader Other Listed Directory")}
         for k,m in u["markets"].items():
             lo,hi,source=bounds[k]
             check(set(m)=={"source","asof","members","evaluated"} and m["source"]==source and day(m["asof"]) and type(m["members"]) is int and lo<=m["members"]<=hi and type(m["evaluated"]) is int and 0<=m["evaluated"]<=min(m["members"],u["evaluated"]))

@@ -1,0 +1,49 @@
+name: Refresh public stock directory
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/stock-directory.yml', '.github/scripts/aktienverzeichnis.py']
+  schedule:
+    - cron: '10 20 * * 1-5'
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: stock-directory
+  cancel-in-progress: false
+jobs:
+  directory:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install openpyxl==3.1.5
+      - name: Fetch and verify official public directories and index proxies
+        run: |
+          set -euo pipefail
+          python .github/scripts/aktienverzeichnis.py handel/aktienverzeichnis.json
+          cp handel/aktienverzeichnis.json /tmp/aktienverzeichnis.json
+      - name: Publish only membership metadata
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          for attempt in 1 2 3; do
+            git fetch origin main
+            git checkout -f -B directory-sync origin/main
+            if [ -f handel/aktienverzeichnis.json ]; then
+              python -c 'import json; a=json.load(open("/tmp/aktienverzeichnis.json")); b=json.load(open("handel/aktienverzeichnis.json")); assert all(a["markets"][k]["asof"]>=b["markets"][k]["asof"] for k in b["markets"])'
+            fi
+            cp /tmp/aktienverzeichnis.json handel/aktienverzeichnis.json
+            git add -- handel/aktienverzeichnis.json
+            if git diff --cached --quiet; then exit 0; fi
+            git commit -m "Refresh verified public stock directory"
+            if git push origin HEAD:main; then exit 0; fi
+            sleep 5
+          done
+          exit 1
