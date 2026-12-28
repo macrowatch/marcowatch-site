@@ -2908,8 +2908,8 @@ refresh();
     <button type="button" data-hm-mode="policy">Leitzinsentscheidungen</button>
   </div>
   <button type="button" id="cbHmExpand" class="hm-expand-btn">Heatmap vergrößern</button>
- <p class="hm-note">Monatliche Änderung der Bilanzsumme (Fed, BoJ, EZB, BoE). <b>Grün</b> = Ausweitung, <b>Gelb</b> = stabil, <b>Rot</b> = Schrumpfung. Klick öffnet die <b>volle Historie</b>.</p>
-  <div class="hm-legend">
+ <p class="hm-note" id="cbHmNote">Monatliche Änderung der Bilanzsumme (Fed, BoJ, EZB, BoE). <b>Grün</b> = Ausweitung, <b>Gelb</b> = stabil, <b>Rot</b> = Schrumpfung. Klick öffnet die <b>volle Historie</b>.</p>
+  <div class="hm-legend" id="cbHmLegend">
     <span>Ausweitung</span>
     <i style="background:#1b7a4a"></i><i style="background:#3d9b5f"></i><i style="background:#c9a227"></i><i style="background:#d97706"></i><i style="background:#c2410c"></i><i style="background:#9f1239"></i>
     <span>Schrumpfung</span>
@@ -3022,17 +3022,32 @@ refresh();
   }
   // Expose the full-history renderer to the shared dialog runtime.
   window.__renderCbPolicyFull=function(){return grid(policy,true);};
+  window.__cbHmApplyChrome=function(isPolicy){
+    var note=document.getElementById('cbHmNote');
+    var legend=document.getElementById('cbHmLegend');
+    var dlgLegend=document.getElementById('cbHmDlgLegend');
+    if(note) note.hidden=!!isPolicy;
+    if(legend) legend.hidden=!!isPolicy;
+    if(dlgLegend) dlgLegend.hidden=!!isPolicy;
+    var titleEl=document.getElementById('cbHmTitle');
+    if(titleEl){
+      var label=isPolicy?'Leitzinsentscheidungen · volle Historie ':'Zentralbank-Bilanzen · volle Historie ';
+      var node=titleEl.firstChild;
+      while(node && node.nodeType!==3) node=node.nextSibling;
+      if(node) node.textContent=label;
+    }
+  };
   function setMode(next){
     if(next===mode)return;
     if(!originalTable){originalTable=table.innerHTML;originalMeta=meta?meta.textContent:'';originalDlg=dlgBody?dlgBody.innerHTML:'';originalTitle=title?title.textContent:'';}
     mode=next;
     window.__cbHmMode=mode;
     buttons.forEach(function(b){b.classList.toggle('active',b.dataset.hmMode===mode);});
+    if(window.__cbHmApplyChrome) window.__cbHmApplyChrome(mode==='policy');
     if(mode==='balance'){
-      table.innerHTML=originalTable;
-      if(meta)meta.textContent=originalMeta;
-      if(dlgBody)dlgBody.innerHTML=originalDlg;
-      if(title&&title.firstChild)title.firstChild.textContent=originalTitle||'Zentralbank-Bilanzen · volle Historie ';
+      table.innerHTML=window.__cbBalancePreview||originalTable;
+      if(meta)meta.textContent=window.__cbBalanceMeta!=null?window.__cbBalanceMeta:originalMeta;
+      if(dlgBody && window.__cbHmMode!=='policy') dlgBody.innerHTML=window.__cbBalanceFull||originalDlg;
       if(count)count.textContent='';
       return;
     }
@@ -3066,7 +3081,7 @@ refresh();
 <dialog id="cbHmDlg" aria-label="Heatmap Vollansicht">
   <div class="hd"><h3 id="cbHmTitle">Zentralbank-Bilanzen · volle Historie <span class="hm-count" id="cbHmCount"></span></h3><button type="button" id="cbHmClose">Schließen</button></div>
   <div class="bd">
-    <div class="hm-legend">
+    <div class="hm-legend" id="cbHmDlgLegend">
       <span>Ausweitung</span>
       <i style="background:#1b7a4a"></i><i style="background:#3d9b5f"></i><i style="background:#c9a227"></i><i style="background:#d97706"></i><i style="background:#c2410c"></i><i style="background:#9f1239"></i>
       <span>Schrumpfung</span>
@@ -3142,27 +3157,31 @@ refresh();
     if(!root) return;
     var hm = getHm();
     if(!hm || !hm.rows || !hm.rows.length){
+      if(window.__cbHmMode==='policy') return;
       root.textContent = 'Heatmap-Daten noch nicht geladen (nächster Auto-Update).';
       return;
     }
     var months = allMonths(hm);
     var preview = months.length > 96 ? months.slice(-96) : months;
-    root.innerHTML = buildGrid(hm, preview, true);
-    if(meta){
-      meta.textContent = (hm.note||'') + ' · ' + months.length + ' Monate · ' +
+    var html = buildGrid(hm, preview, true);
+    var metaText = (hm.note||'') + ' · ' + months.length + ' Monate · ' +
         hm.rows.map(function(r){return r.id;}).join(', ') +
         (hm.updatedAt ? (' · Stand '+hm.updatedAt.slice(0,16).replace('T',' ')+' UTC') : '') +
         ' · Klick = Vollansicht';
-    }
+    window.__cbBalancePreview = html;
+    window.__cbBalanceMeta = metaText;
+    window.__cbBalanceFull = buildGrid(hm, months, false);
+    if(window.__cbHmMode==='policy') return;
+    root.innerHTML = html;
+    if(meta) meta.textContent = metaText;
   }
   function fillDlg(){
     var body = document.getElementById('cbHmDlgBody');
+    if(window.__cbHmApplyChrome) window.__cbHmApplyChrome(window.__cbHmMode==='policy');
     if(window.__cbHmMode==='policy'){
-      var activeTitle = document.getElementById('cbHmTitle');
       var activeCount = document.getElementById('cbHmCount');
       var policyHtml = typeof window.__renderCbPolicyFull === 'function' ? window.__renderCbPolicyFull() : '';
       if(body && policyHtml) body.innerHTML = policyHtml;
-      if(activeTitle && activeTitle.firstChild) activeTitle.firstChild.textContent = 'Leitzinsentscheidungen · volle Historie ';
       if(activeCount) activeCount.textContent = ' (Markterwartungen integriert)';
       return !!(body && policyHtml);
     }
@@ -3176,6 +3195,7 @@ refresh();
     }
     var months = allMonths(hm);
     body.innerHTML = buildGrid(hm, months, false);
+    window.__cbBalanceFull = body.innerHTML;
     if(cnt) cnt.textContent = '('+months.length+' Monate · '+hm.rows.length+' Banken)';
     return months.length > 0;
   }
