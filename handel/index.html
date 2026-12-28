@@ -7,8 +7,8 @@
   <title>Handelsideen · MacroWatch</title>
   <script>try{document.documentElement.dataset.theme=localStorage.getItem('macrowatch-theme')||'dark'}catch{}</script>
   <link rel="stylesheet" href="style.css?v=gruppen1">
-  <link rel="stylesheet" href="modell61.css?v=1">
-  <script src="modell61.js?v=1" defer></script>
+  <link rel="stylesheet" href="modell61.css?v=2">
+  <script src="modell61.js?v=2" defer></script>
 </head>
 <body>
 <header><div class="wrap mw-top">
@@ -22,7 +22,7 @@
 </div></header>
 <main class="wrap">
   <div class="intro">
-    <div><h1>Handelsideen</h1><p class="muted">Drei-Netzwerk-Modell · Trend 5.4 · Prognose 4.4 · Handel 6.1</p></div>
+    <div><h1>Handelsideen</h1><p class="muted">Drei-Netzwerk-Modell · Trend 5.4 · Prognose 4.4 · Handel 6.1 · Nasdaq, S&amp;P 500, Russell 2000</p></div>
     <form id="search" role="search" autocomplete="off">
       <label for="q">Aktie im Modell prüfen</label>
       <div class="query"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="7"/><path d="m16 16 5 5"/></svg><input id="q" type="search" list="symbols" placeholder="Ticker, z. B. AAPL" maxlength="14" autocapitalize="characters" spellcheck="false"><button type="submit">Prüfen</button></div>
@@ -34,9 +34,9 @@
     <div class="status-top"><div><div class="muted">Letzter Modellstand</div><div class="date-value" id="asof">–</div></div><div id="state" class="state-chip" role="status">Laden …</div></div>
     <p id="statusText" role="status">Die aktuelle Modellauswahl wird geladen.</p>
     <div class="status-meta"><span id="checkedAt"></span><span id="deadline"></span><button id="refresh" type="button" class="text-btn">Aktualisieren</button></div>
-    <div class="metrics">
-      <div><small>Geprüfte Aktien</small><strong id="checked">–</strong></div>
-      <div><small>Qualifizierte Handelsideen</small><strong id="qualified">–</strong></div>
+    <p id="marketCoverage" class="muted"></p><div class="metrics">
+      <div><small>Aktien im Universum</small><strong id="checked">–</strong></div>
+      <div><small>Vom Modell bewertet</small><strong id="evaluated">–</strong></div><div><small>Qualifizierte Handelsideen</small><strong id="qualified">–</strong></div>
       <div><small>Beobachtungskandidaten</small><strong id="watchcount">–</strong></div>
     </div>
   </section>
@@ -65,7 +65,7 @@
   </section>
   <section class="card model-all">
     <div class="title"><h2>Alle bewerteten Aktien</h2><select id="horizon" aria-label="Prognosezeitraum"><option value="5">5 Handelstage</option><option value="20">20 Handelstage</option><option value="60">60 Handelstage</option></select></div>
-    <div id="allRows"><p class="empty">Noch keine Modelldaten geladen.</p></div>
+    <div class="status-meta"><button id="prevPage" type="button" class="text-btn">Zurück</button><span id="pageInfo"></span><button id="nextPage" type="button" class="text-btn">Weiter</button></div><div id="allRows"><p class="empty">Noch keine Modelldaten geladen.</p></div>
     <details class="optionRules"><summary>Wie entscheidet das Modell?</summary>
       <p>Das Trendnetzwerk erkennt die aktuelle Richtung. Das Prognosenetzwerk schätzt die Klassen Aufwärts, Abwärts und Seitwärts für 5, 20 und 60 Handelstage. Das Handelsnetzwerk prüft eine geeignete Einstiegs- und Ausstiegsstrategie. Nur ausreichend qualifizierte Handelsideen werden freigegeben; Beobachtung ist kein Einstiegssignal.</p>
       <p>Die Klasse mit höchster Modellwahrscheinlichkeit ist keine sichere Vorhersage. Die historische Trefferquote des Handelsnetzes ist nicht automatisch die Trefferquote der gemeinsamen Auswahl.</p>

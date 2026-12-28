@@ -25,17 +25,32 @@ def number(x,lo=-math.inf,hi=math.inf):
 def ticker(t):
     check(isinstance(t,str) and TICKER.fullmatch(t));return t
 def validate(a):
-    check(set(a)==FIELDS and a["schema"]=="macrowatch-modell61-v1" and a["status"] in ("archive","live","blocked"))
+    full=a.get("schema")=="macrowatch-modell61-v2"
+    check(set(a)==(FIELDS|{"universe","missing"} if full else FIELDS) and (full or a.get("schema")=="macrowatch-modell61-v1") and a["status"] in (("live","partial","blocked") if full else ("archive","live","blocked")))
     check(a["source"]=="Trend 5.4 · Prognose Meta 4.4 · Handel 6.1" and re.fullmatch(r"[a-f0-9]{64}",a["manifest_sha256"]))
     check(day(a["attempt_date"])>=day(a["asof"]));timestamp(a["checked_at"])
-    if a["status"]=="live":
+    if a["status"] in ("live","partial"):
         check(a["attempt_date"]==a["asof"] and day(a["next_session"])>a["asof"])
         check(timestamp(a["generated_at"])<timestamp(a["entry_deadline"]))
     else:
         if a["generated_at"] is not None:timestamp(a["generated_at"])
         if a["entry_deadline"] is not None:timestamp(a["entry_deadline"])
         if a["next_session"] is not None:day(a["next_session"])
-    check(a["checked"]==70 and isinstance(a["items"],list) and len(a["items"])==70)
+    check(isinstance(a["items"],list))
+    if full:
+        u=a["universe"];missing=a["missing"]
+        check(set(u)=={"total","evaluated","unavailable","markets"} and set(u["markets"])=={"Nasdaq","S&P 500","Russell 2000"})
+        check(type(a["checked"]) is int and 2500<=a["checked"]<=10000 and a["checked"]==u["total"]==u["evaluated"]+u["unavailable"] and len(a["items"])==u["evaluated"])
+        check(isinstance(missing,list) and len(missing)==len(set(missing))==u["unavailable"])
+        for t in missing:ticker(t)
+        bounds={"Nasdaq":(2500,8500,"Nasdaq Trader Symbol Directory"),"S&P 500":(495,510,"SPY equity holdings (index proxy)"),"Russell 2000":(1700,2200,"IWM equity holdings (index proxy)")}
+        for k,m in u["markets"].items():
+            lo,hi,source=bounds[k]
+            check(set(m)=={"source","asof","members","evaluated"} and m["source"]==source and day(m["asof"]) and type(m["members"]) is int and lo<=m["members"]<=hi and type(m["evaluated"]) is int and 0<=m["evaluated"]<=min(m["members"],u["evaluated"]))
+        covered=all(m["evaluated"]>=.8*m["members"] for m in u["markets"].values())
+        check(a["status"]=="blocked" or (a["status"]=="live")==covered)
+    else:
+        check(a["checked"]==70 and len(a["items"])==70)
     rows={}
     for i in a["items"]:
         check(set(i)==ROW);t=ticker(i["ticker"]);check(t not in rows and i["trend"] in DIRECTIONS and i["status"] in ("Modellidee","Abwarten"))
@@ -57,16 +72,18 @@ def validate(a):
             check(day(p["termin"])>a["asof"] and day(p["spaetester_ausstieg"])>=p["termin"])
         else:check(i["handel"] is None and i["grund"] in REASONS)
         rows[t]=i
+    if full:check(not set(a["missing"])&set(rows))
     count=sum(i["status"]=="Modellidee" for i in rows.values())
     check(count==a["qualified"])
-    for field,n,status in (("selected",count,"Modellidee"),("observation",70-count,"Abwarten")):
+    for field,n,status in (("selected",count,"Modellidee"),("observation",len(rows)-count,"Abwarten")):
         x=a[field];check(isinstance(x,list) and len(x)==len(set(x))==min(5,n) and all(ticker(t) in rows and rows[t]["status"]==status for t in x))
     return a
 def forward(a,b):
     # A same-session first live result is immutable; only a later attempt can
     # mark an old snapshot blocked. Same-day archive may be upgraded to live.
+    if a["schema"]=="macrowatch-modell61-v1" and (a["status"]=="live" or b["schema"]=="macrowatch-modell61-v2"):return False
     if a["asof"]<b["asof"] or a["attempt_date"]<b["attempt_date"]:return False
-    if a["asof"]==b["asof"] and b["status"]=="live":
+    if a["asof"]==b["asof"] and b["status"]=="live" and b["schema"]==a["schema"]:
         if a["status"]=="live" or a["attempt_date"]<=b["asof"]:return False
     if a["asof"]==b["asof"] and a["attempt_date"]==b["attempt_date"] and a["status"]==b["status"] and timestamp(a["checked_at"])<=timestamp(b["checked_at"]):return False
     return True
