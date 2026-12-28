@@ -27,6 +27,48 @@ base['Der Vergleich berücksichtigt Gebühren, Liquidität, Verlustrisiko und di
 base['Aktie antippen, um den Kurschart zu öffnen. Punkte sind keine Gewinnwahrscheinlichkeit.']=['Tap a stock to open its price chart. Scores are not probabilities of profit.','Toca una acción para abrir su gráfico de precios. La puntuación no es una probabilidad de beneficio.','اضغط على السهم لفتح مخطط السعر. النقاط ليست احتمالاً للربح.','Нажмите на акцию, чтобы открыть график цены. Баллы не являются вероятностью прибыли.'];
 base['Reine Simulation in USD · Aktualisierung nach US-Börsenschluss · Keine Anlageberatung']=['Simulation only in USD · Updated after US market close · Not investment advice','Simulación en USD · Actualización tras el cierre de EE. UU. · No es asesoramiento financiero','محاكاة فقط بالدولار · تحديث بعد إغلاق السوق الأمريكي · ليست نصيحة استثمارية','Только симуляция в USD · Обновление после закрытия рынка США · Не является инвестиционной рекомендацией'];
 base['Quellen: Nasdaq, State Street (SPY), TradingView und Yahoo Finance. Die Suche nutzt die letzte Tagesauswertung.']=['Sources: Nasdaq, State Street (SPY), TradingView and Yahoo Finance. Search uses the latest daily analysis.','Fuentes: Nasdaq, State Street (SPY), TradingView y Yahoo Finance. La búsqueda utiliza el último análisis diario.','المصادر: Nasdaq وState Street (SPY) وTradingView وYahoo Finance. يستخدم البحث أحدث تحليل يومي.','Источники: Nasdaq, State Street (SPY), TradingView и Yahoo Finance. Поиск использует последний дневной анализ.'];
+
+// Additional model 6.1 display labels (no change to model computation).
+base["Archiv"]=["Archive", "Archivo", "الأرشيف", "Архив"];
+base["Letzter Modellstand"]=["Latest model date", "Última fecha del modelo", "تاريخ آخر نموذج", "Последняя дата модели"];
+base["Drei-Netzwerk-Modell"]=["Three-network model", "Modelo de tres redes", "نموذج الشبكات الثلاث", "Модель трёх сетей"];
+base["Trend 5.4 · Prognose 4.4 · Handel 6.1"]=["Trend 5.4 · Forecast 4.4 · Trading 6.1", "Tendencia 5.4 · Previsión 4.4 · Trading 6.1", "الاتجاه 5.4 · التوقع 4.4 · التداول 6.1", "Тренд 5.4 · Прогноз 4.4 · Торговля 6.1"];
+base["Aktie im Modell prüfen"]=["Check a stock in the model", "Consultar una acción en el modelo", "تحقق من سهم في النموذج", "Проверить акцию в модели"];
+base["Geprüfte Aktien"]=["Stocks evaluated", "Acciones evaluadas", "الأسهم المقيمة", "Проверенные акции"];
+base["Qualifizierte Handelsideen"]=["Qualified trading ideas", "Ideas de trading válidas", "أفكار التداول المؤهلة", "Квалифицированные торговые идеи"];
+base["Modell-Beobachtungskandidaten"]=["Model watchlist candidates", "Candidatos de observación del modelo", "مرشحو قائمة مراقبة النموذج", "Кандидаты списка наблюдения модели"];
+base["Beobachtungskandidaten"]=["Watchlist candidates", "Candidatos de observación", "مرشحو المراقبة", "Кандидаты наблюдения"];
+base["Aktueller Modellstand"]=["Current model results", "Resultados actuales del modelo", "نتائج النموذج الحالية", "Текущие результаты модели"];
+base["Historischer Modelltest"]=["Historical model test", "Prueba histórica del modelo", "اختبار تاريخي للنموذج", "Исторический тест модели"];
+base["Neue Bewertung ausstehend"]=["New evaluation pending", "Nueva evaluación pendiente", "التقييم الجديد قيد الانتظار", "Ожидается новая оценка"];
+base["Abgelaufener Modellstand"]=["Expired model results", "Resultados del modelo vencidos", "نتائج النموذج منتهية الصلاحية", "Просроченные результаты модели"];
+base["Letzte Prüfung:"]=["Last check:", "Última comprobación:", "آخر فحص:", "Последняя проверка:"];
+base["Keine aktuelle Freigabe"]=["No current approval", "Sin autorización vigente", "لا توجد موافقة حالية", "Нет текущего разрешения"];
+base["Keine aktuelle Handelsfreigabe"]=["No active trading approval", "Sin autorización de trading vigente", "لا توجد موافقة تداول حالية", "Нет действующего торгового разрешения"];
+base["Keine Handelsfreigabe"]=["No trading approval", "Sin autorización de trading", "لا توجد موافقة تداول", "Нет разрешения на торговлю"];
+base["Historische Beobachtung"]=["Historical observation", "Observación histórica", "مراقبة تاريخية", "Историческое наблюдение"];
+base["Historische Bewertung"]=["Historical evaluation", "Evaluación histórica", "تقييم تاريخي", "Историческая оценка"];
+base["Modellidee"]=["Model idea", "Idea del modelo", "فكرة النموذج", "Идея модели"];
+base["Alle bewerteten Aktien"]=["All evaluated stocks", "Todas las acciones evaluadas", "جميع الأسهم المقيمة", "Все оценённые акции"];
+base["Klassenwahrsch."]=["Class probability", "Probabilidad de clase", "احتمال الفئة", "Вероятность класса"];
+base["Kalibrierte Gewinnwahrsch."]=["Calibrated win probability", "Probabilidad de ganancia calibrada", "احتمال الربح المعاير", "Калиброванная вероятность выигрыша"];
+base["Handelsstatus"]=["Trading status", "Estado de trading", "حالة التداول", "Торговый статус"];
+base["Modellprüfung ausstehend"]=["Model validation pending", "Validación del modelo pendiente", "التحقق من النموذج قيد الانتظار", "Ожидается проверка модели"];
+base["Modell noch nicht freigegeben"]=["Model not yet approved", "Modelo aún no autorizado", "لم تتم الموافقة على النموذج بعد", "Модель пока не одобрена"];
+base["Keine aktuellen Signale geladen."]=["No current signals loaded.", "No hay señales actuales cargadas.", "لم يتم تحميل إشارات حالية.", "Текущие сигналы не загружены."];
+base["Kein qualifizierter Handelsplan – Abwarten."]=["No qualified trading plan – wait.", "Sin plan de trading válido: esperar.", "لا توجد خطة تداول مؤهلة، انتظر.", "Нет подходящего торгового плана — ждать."];
+base["Historische Ideen sind nicht mehr zur Ausführung freigegeben."]=["Historical ideas are no longer approved for execution.", "Las ideas históricas ya no están autorizadas para ejecución.", "الأفكار التاريخية غير معتمدة للتنفيذ.", "Исторические идеи больше не разрешены к исполнению."];
+base["Historische Auswertung des"]=["Historical evaluation of", "Evaluación histórica del", "التقييم التاريخي لـ", "Историческая оценка за"];
+base["mit dem neuen Modell. Noch kein aktueller Live-Stand – die unten angezeigten Beobachtungen sind keine aktuellen Handelssignale."]=["with the new model. No current live results yet – observations below are not current trading signals.", "con el nuevo modelo. Aún no hay resultados en vivo: las observaciones no son señales actuales.", "بالنموذج الجديد. لا توجد نتائج مباشرة حالية بعد؛ الملاحظات ليست إشارات تداول حالية.", "с новой моделью. Текущих результатов пока нет — наблюдения ниже не являются торговыми сигналами."];
+base["Verifizierte Modellbewertung der letzten abgeschlossenen US-Sitzung. Neue Handelsideen stammen ausschließlich aus dem Modell."]=["Verified model evaluation of the latest completed US session. New trading ideas come exclusively from the model.", "Evaluación verificada de la última sesión de EE. UU. Las nuevas ideas provienen exclusivamente del modelo.", "تقييم نموذج موثق لآخر جلسة أمريكية مكتملة. أفكار التداول الجديدة تأتي من النموذج فقط.", "Проверенная оценка последней завершённой сессии США. Новые торговые идеи формируются только моделью."];
+base["Modellstand"]=["Model date", "Fecha del modelo", "تاريخ النموذج", "Дата модели"];
+base["Wie entscheidet das Modell?"]=["How does the model decide?", "¿Cómo decide el modelo?", "كيف يقرر النموذج؟", "Как модель принимает решения?"];
+base["Historische Handelspläne und Prognosebaum 4.0 ansehen"]=["View historical trading plans and forecast tree 4.0", "Ver planes históricos y árbol de previsiones 4.0", "عرض خطط التداول التاريخية وشجرة التوقعات 4.0", "Смотреть исторические планы и дерево прогнозов 4.0"];
+base["Stop-Abstand"]=["Stop distance", "Distancia del stop", "مسافة الوقف", "Расстояние стопа"];
+base["Ziel-Abstand"]=["Target distance", "Distancia al objetivo", "مسافة الهدف", "Расстояние цели"];
+base["Füllwahrsch."]=["Fill probability", "Probabilidad de ejecución", "احتمال التنفيذ", "Вероятность исполнения"];
+base["Erwarteter Nettoertrag"]=["Expected net return", "Rentabilidad neta esperada", "العائد الصافي المتوقع", "Ожидаемая чистая доходность"];
+base["Abwarten"]=["Wait", "Esperar", "انتظار", "Ожидать"];
 let lang='en';const codes=['de','en','es','ar','ru'];const src=new WeakMap(),out=new WeakMap(),asrc=new WeakMap(),aout=new WeakMap();
 function tr(s){if(lang==='de')return s;let entries=Object.keys(base).sort((a,b)=>b.length-a.length);for(const k of entries)if(s.indexOf(k)>=0)s=s.split(k).join(base[k][codes.indexOf(lang)-1]);return s;}
 function node(n){if(n.parentElement&&/^(SCRIPT|STYLE|NOSCRIPT)$/i.test(n.parentElement.tagName))return;let v=n.nodeValue;if(!v||!v.trim())return;let b=out.get(n)===v?src.get(n):v;src.set(n,b);let t=tr(b);if(t!==v)n.nodeValue=t;out.set(n,t);}

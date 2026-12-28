@@ -4,7 +4,7 @@ on:
     branches: [main]
   workflow_dispatch:
   workflow_run:
-    workflows: ["Sync MacroWatch data from private source"]
+    workflows: ["Sync MacroWatch data from private source", "Sync MacroWatch model data"]
     types: [completed]
 permissions:
   contents: read
