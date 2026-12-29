@@ -102,11 +102,45 @@ def validate_charts(c,feed):
     validate_option_charts(c["options"],feed)
     return c
 
+def validate_risk63(risk,feed):
+    def require(ok,message):check(ok)
+    def number(x,minimum=-math.inf,maximum=math.inf):
+        check(type(x) in (float,int) and math.isfinite(x) and minimum<=x<=maximum);return x
+    require(isinstance(risk,dict) and set(risk)=={'method','status','min_crv','cost','legacy_blocked','details'},'Risk policy schema')
+    require(risk['method']=='risk63-v1' and risk['status']=='research_only' and risk['min_crv']==2. and risk['cost']==.003,'Risk policy version')
+    require(feed['qualified']==0 and not feed['selected'] and all(i['handel'] is None for i in feed['items']),'Research cannot release trades')
+    require(all((d.get('trade') or {}).get('handel') is None for d in feed.get('missing_details',{}).values()),'Research cannot release partial trades')
+    require(type(risk['legacy_blocked']) is int and 0<=risk['legacy_blocked']<=len(feed['items']),'Risk legacy count')
+    rows={i['ticker'] for i in feed['items']};details=risk['details']
+    require(isinstance(details,dict) and rows<=set(details)<=rows|set(feed['missing']),'Risk ticker coverage')
+    for t,d in details.items():
+        require(isinstance(d,dict) and set(d)=={'state','plans','best','hedge'} and d['state'] in ('no_setup','no_geometry','data_unavailable','research_only'),'Risk detail')
+        n=d['plans'];b=d['best'];h=d['hedge']
+        require(type(n) is int and 0<=n<=12 and (n>0)==(d['state']=='research_only') and (b is not None)==(n>0),'Risk plan count')
+        if b is not None:
+            require(set(b)=={'entry','stop','target','crv','win','fill','ev','gain','loss','gap_risk','weight','calibration_n','entry_participant','stop_participant','target_participant','beta'},'Risk plan schema')
+            e,s,g=(number(b[k],1e-12,1e12) for k in ('entry','stop','target'))
+            require(5<=e and s<e<g,'Risk plan levels')
+            ratio=((g-e)/e-.003)/((e-s)/e+.003)
+            require(ratio>=2-1e-9 and abs(number(b['crv'],2-1e-9)-ratio)<=1e-7*ratio,'Risk ratio')
+            require(type(b['calibration_n']) is int and 0<=b['calibration_n']<=1000000,'Risk calibration samples')
+            require((b['win'] is None)==(b['calibration_n']<100) and (b['ev'] is None)==(b['win'] is None),'Risk calibration support')
+            if b['win'] is not None:number(b['win'],0,1);number(b['ev'])
+            number(b['fill'],0,1);number(b['gain'],0);number(b['loss'],0);number(b['beta'])
+            gap=number(b['gap_risk'],(e-s)/e+.003-1e-9);w=number(b['weight'],0,.05)
+            require(w*gap<=.0025+1e-10,'Risk sizing budget')
+            require(b['entry_participant'] in ('pullback','close') and b['stop_participant'] in ('signal_low','volume_support','atr') and b['target_participant'] in ('resistance','excursion'),'Risk participant')
+        if h is not None:
+            require(set(h)=={'status','benchmark','notional_ratio','tail_unhedged','tail_hedged','mean_unhedged','mean_hedged','blocks'} and h['status']=='research_only' and h['benchmark'] in (None,'SPY','QQQ','IWM') and h['blocks']==12,'Hedge research schema')
+            q=number(h['notional_ratio'],0,.75);require((q==0)==(h['benchmark'] is None),'Hedge notional')
+            for k in ('tail_unhedged','tail_hedged','mean_unhedged','mean_hedged'):number(h[k])
+    return risk
+
 def validate(a):
     full=a.get("schema")=="macrowatch-modell61-v2"
-    optional={k for k in ("missing_details","release_policy","partial_method","charts") if k in a}
+    optional={k for k in ("missing_details","release_policy","partial_method","charts","risk_policy") if k in a}
     check(set(a)==(FIELDS|{"universe","missing"}|optional if full else FIELDS) and (full or a.get("schema")=="macrowatch-modell61-v1") and a["status"] in (("live","partial","blocked") if full else ("archive","live","blocked")))
-    check(a["source"]=="Trend 5.4 · Prognose Meta 4.4 · Handel 6.1" and re.fullmatch(r"[a-f0-9]{64}",a["manifest_sha256"]))
+    check(a["source"]==("Trend 5.4 · Prognose Meta 4.4 · Handel Risiko 6.3" if "risk_policy" in a else "Trend 5.4 · Prognose Meta 4.4 · Handel 6.1") and re.fullmatch(r"[a-f0-9]{64}",a["manifest_sha256"]))
     check(day(a["attempt_date"])>=day(a["asof"]));timestamp(a["checked_at"])
     if a["status"] in ("live","partial"):
         check(a["attempt_date"]==a["asof"] and day(a["next_session"])>a["asof"])
@@ -167,6 +201,7 @@ def validate(a):
     for field,n,status in (("selected",count,"Modellidee"),("observation",len(rows)-count,"Abwarten")):
         x=a[field];check(isinstance(x,list) and len(x)==len(set(x))==min(5,n) and all(ticker(t) in rows and rows[t]["status"]==status for t in x))
     if "charts" in a:validate_charts(a["charts"],a)
+    if "risk_policy" in a:validate_risk63(a["risk_policy"],a)
     return a
 PACK_SCHEMA="macrowatch-modell61-gzip-v1"
 MAX_JSON=12_000_000
@@ -198,6 +233,7 @@ def forward(a,b):
     # mark an old snapshot blocked. Same-day archive may be upgraded to live.
     if a["schema"]=="macrowatch-modell61-v1" and (a["status"]=="live" or b["schema"]=="macrowatch-modell61-v2"):return False
     if a["asof"]<b["asof"] or a["attempt_date"]<b["attempt_date"]:return False
+    if "risk_policy" in b and "risk_policy" not in a:return False
     if a["asof"]==b["asof"] and b["status"]=="live" and b["schema"]==a["schema"]:
         if a["status"]=="live" or a["attempt_date"]<=b["asof"]:return False
     if a["asof"]==b["asof"] and a["attempt_date"]==b["attempt_date"]:

@@ -7,9 +7,9 @@
   <title>Handelsideen · MacroWatch</title>
   <script>try{document.documentElement.dataset.theme=localStorage.getItem('macrowatch-theme')||'dark'}catch{}</script>
   <link rel="stylesheet" href="style.css?v=gruppen1">
-  <link rel="stylesheet" href="modell61.css?v=5">
+  <link rel="stylesheet" href="modell61.css?v=6">
   <script src="chart61.js?v=1" defer></script>
-  <script src="modell61.js?v=8" defer></script>
+  <script src="modell61.js?v=9" defer></script>
 </head>
 <body>
 <header><div class="wrap mw-top">
@@ -23,7 +23,7 @@
 </div></header>
 <main class="wrap">
   <div class="intro">
-    <div><h1>Handelsideen</h1><p class="muted">Drei-Netzwerk-Modell · Trend 5.4 · Prognose 4.4 · Handel 6.1 · Nasdaq, S&amp;P 500, Russell 2000, NYSE und NYSE American</p></div>
+    <div><h1>Handelsideen</h1><p class="muted">Drei-Netzwerk-Modell · Trend 5.4 · Prognose 4.4 · Handel 6.3 · Nasdaq, S&amp;P 500, Russell 2000, NYSE und NYSE American</p></div>
     <form id="search" role="search" autocomplete="off">
       <label for="q">Alle Aktien suchen</label>
       <div class="query"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="7"/><path d="m16 16 5 5"/></svg><input id="q" type="search" list="symbols" placeholder="Ticker, z. B. AAPL, BRK-B" maxlength="35" autocapitalize="characters" spellcheck="false"><button type="submit">Prüfen</button></div>
@@ -41,6 +41,7 @@
       <div><small>Beobachtungskandidaten</small><strong id="watchcount">–</strong></div>
     </div>
   </section>
+  <section id="riskOverview" class="card risk-overview" aria-label="Risikonetzwerk"></section>
   <section aria-label="Aktueller Handelsstatus" class="signal-grid">
     <div class="signal-card"><span>Long</span><strong id="long">Abwarten</strong></div>
     <div class="signal-card"><span>Short</span><strong>Abwarten</strong><small>Modell noch nicht freigegeben</small></div>
@@ -63,7 +64,7 @@
   <section class="card idea-board" aria-label="Alle Handelsideen als Charts">
     <div class="title"><h2>Alle Handelsideen als Charts</h2><span class="muted" id="ideaCount"></span></div>
     <div class="idea-tools">
-      <select id="ideaFilter" aria-label="Handelsideen filtern"><option value="all">Alle qualifizierten Aktienideen</option><option value="daily">5 Tagesideen</option><option value="options">Optionsideen</option></select>
+      <select id="ideaFilter" aria-label="Handelsideen filtern"><option value="all">Aktienpläne (inkl. gesperrter Altpläne)</option><option value="daily">5 Tagesideen</option><option value="options">Optionsideen</option></select>
       <input id="ideaSearch" type="search" placeholder="Handelsidee nach Ticker suchen" aria-label="Handelsidee nach Ticker suchen" autocomplete="off">
     </div>
     <p class="idea-summary" id="ideaSummary"></p>
@@ -78,7 +79,7 @@
     <div class="title"><h2>Alle Aktien im Suchverzeichnis</h2><select id="horizon" aria-label="Prognosezeitraum"><option value="5">5 Handelstage</option><option value="20">20 Handelstage</option><option value="60">60 Handelstage</option></select></div>
     <div class="status-meta"><button id="prevPage" type="button" class="text-btn">Zurück</button><span id="pageInfo"></span><button id="nextPage" type="button" class="text-btn">Weiter</button></div><div id="allRows"><p class="empty">Noch keine Modelldaten geladen.</p></div>
     <details class="optionRules"><summary>Wie entscheidet das Modell?</summary>
-      <p>Das Trendnetzwerk erkennt die aktuelle Richtung. Das Prognosenetzwerk schätzt die Klassen Aufwärts, Abwärts und Seitwärts für 5, 20 und 60 Handelstage. Das Handelsnetzwerk prüft eine geeignete Einstiegs- und Ausstiegsstrategie. Nur vollständig und individuell geprüfte, ausreichend qualifizierte Handelsideen werden für die Simulation freigegeben. Teilbewertungen mit Datenlücken sind Forschung.</p>
+      <p>Das Trendnetzwerk erkennt die aktuelle Richtung. Das Prognosenetzwerk schätzt die Klassen Aufwärts, Abwärts und Seitwärts für 5, 20 und 60 Handelstage. Das Handelsnetzwerk prüft eine geeignete Einstiegs- und Ausstiegsstrategie. Das Risikonetz prüft nach Kosten mindestens 2:1, positive Nettoerwartung und belastbare Gewinnwahrscheinlichkeit. Die neue Planwahl verbleibt bis zur Validierung in Forschung. Teilbewertungen mit Datenlücken sind Forschung.</p>
       <p>Die Klasse mit höchster Modellwahrscheinlichkeit ist keine sichere Vorhersage. Die historische Trefferquote des Handelsnetzes ist nicht automatisch die Trefferquote der gemeinsamen Auswahl.</p>
     </details>
   </section>

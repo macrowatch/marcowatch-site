@@ -114,14 +114,52 @@
     }
     if(full){for(const t of a.missing){const k=normalizeTicker(t);if(!tickerOK(t)||canonical.has(k))return false;canonical.add(k);}if(canonical.size!==a.checked)return false;}
     if(a.charts!==undefined&&(!full||!validCharts(a.charts,a,m)))return false;
+    if(a.risk_policy!==undefined&&(!full||!validRisk(a.risk_policy,a,m)))return false;
     const count=a.items.filter(i=>i.status==='Modellidee').length;
     return a.qualified===count&&a.selected.length===Math.min(5,count)&&a.observation.length===Math.min(5,a.items.length-count)&&new Set(a.selected).size===a.selected.length&&new Set(a.observation).size===a.observation.length&&a.selected.every(t=>m.get(t)?.status==='Modellidee')&&a.observation.every(t=>m.get(t)?.status==='Abwarten');
   }
-  function live(){return currentAssessment()&&(data.status==='live'||data.release_policy==='individual-v1')}
+  // Neither the old asymmetric plans nor unvalidated 6.3 research may be released.
+  function live(){return false}
+  function validRisk(r,a,m){
+    if(!r||r.method!=='risk63-v1'||r.status!=='research_only'||r.min_crv!==2||r.cost!==.003||a.qualified!==0||a.selected.length||!Number.isInteger(r.legacy_blocked)||r.legacy_blocked<0||r.legacy_blocked>a.items.length||!r.details)return false;
+    if([...m.values()].some(i=>i.handel||!Object.hasOwn(r.details,i.ticker))||Object.values(a.missing_details||{}).some(i=>i.trade?.handel))return false;
+    const allowed=new Set([...m.keys(),...a.missing]);
+    for(const [t,d] of Object.entries(r.details)){
+      if(!allowed.has(t)||!d||!['no_setup','no_geometry','data_unavailable','research_only'].includes(d.state)||!Number.isInteger(d.plans)||d.plans<0||d.plans>12||(d.plans>0)!==(d.state==='research_only')||(d.best!==null)!==(d.plans>0))return false;
+      const b=d.best;if(b){
+        if(!['entry','stop','target'].every(k=>validNumber(b[k],1e-12,1e12))||!(b.entry>=5&&b.stop<b.entry&&b.entry<b.target))return false;
+        const crv=((b.target-b.entry)/b.entry-.003)/((b.entry-b.stop)/b.entry+.003);
+        if(!validNumber(b.crv,2-1e-9,Infinity)||Math.abs(b.crv-crv)>1e-7*crv||!Number.isInteger(b.calibration_n)||b.calibration_n<0||(b.win===null)!==(b.calibration_n<100)||(b.ev===null)!==(b.win===null)||b.win!==null&&!validNumber(b.win,0,1)||b.ev!==null&&!Number.isFinite(b.ev)||!validNumber(b.fill,0,1)||!validNumber(b.gain,0,Infinity)||!validNumber(b.loss,0,Infinity)||!validNumber(b.gap_risk,(b.entry-b.stop)/b.entry+.003-1e-9,Infinity)||!validNumber(b.weight,0,.05)||b.weight*b.gap_risk>.0025+1e-10)return false;
+      }
+      const h=d.hedge;if(h!==null&&(!h||h.status!=='research_only'||h.blocks!==12||![null,'SPY','QQQ','IWM'].includes(h.benchmark)||!validNumber(h.notional_ratio,0,.75)||(h.notional_ratio===0)!==(h.benchmark===null)||!['tail_unhedged','tail_hedged','mean_unhedged','mean_hedged'].every(k=>Number.isFinite(h[k]))))return false;
+    }
+    return true;
+  }
+  function oldCRV(a){return a&&a.stoppabstand>0?a.zielabstand/a.stoppabstand:null}
+  function crvText(x){return Number.isFinite(x)?x.toLocaleString('de-DE',{minimumFractionDigits:2,maximumFractionDigits:2})+':1':'–'}
+  function riskOverview(){
+    const p=$('riskOverview');p.replaceChildren(el('h2','Risikonetzwerk 6.3'),el('p','Freigaberegel: mindestens 2:1 nach angesetzten Kosten, positive Nettoerwartung und validierte Gewinnwahrscheinlichkeit. Positionen und Hedge werden separat bewertet.','muted'));
+    if(!data)return;
+    const r=data.risk_policy;
+    if(!r){const old=data.items.filter(i=>i.handel),bad=old.filter(i=>!(oldCRV(i.handel)>=2));p.append(el('strong',bad.length+' von '+old.length+' Altplänen unter 2:1 · keine Freigabe','bad'),el('p','Die bisherigen Charts sind nur zur Fehleranalyse sichtbar. Die neue Risikobewertung folgt mit dem nächsten vollständigen Modelllauf.','muted'));return}
+    const ds=Object.values(r.details),geom=ds.filter(d=>d.state==='research_only').length;
+    const g=el('div',undefined,'plan-grid');g.append(metric('Risikoprüfungen',String(ds.length)),metric('Geometrie ≥ 2:1',String(geom)),metric('Altpläne gesperrt',String(r.legacy_blocked)),metric('Freigegebene Ideen','0'));p.append(g,el('p','Neue Planwahl: Forschungsbetrieb. Der historische Test hat die 60-%-Gewinnquote mit 2:1 nicht bestätigt. Kein erzwungener Handel.','network-alert'));
+  }
+  function riskDetails(ticker,old){
+    const p=el('section',undefined,'network-details risk-detail');p.append(el('h3','Rendite, Risiko & Absicherung','network-detail-heading'));
+    if(old){const q=oldCRV(old);const g=el('div',undefined,'plan-grid');g.append(metric('Altes CRV (vor Kosten)',crvText(q)),metric('Erforderliches Netto-CRV','2,00:1'));p.append(g,el('p','Historischer Plan gesperrt. Der Stop-Loss ist keine garantierte Verlustgrenze.','network-alert'));return p}
+    const d=data?.risk_policy?.details?.[ticker];
+    if(!d){p.append(el('p','Neue Risikobewertung liegt noch nicht vor oder erforderliche Daten fehlen.','muted'));return p}
+    const reason={no_setup:'Kein geeignetes Handelssignal der Setup-Teilnehmer.',no_geometry:'Kein plausibler Einstieg, Stop und Ziel mit mindestens 2:1 nach Kosten / Liquiditätsfilter.',data_unavailable:'Nicht genügend überprüfte Eingaben für das Risikonetz.',research_only:'Mathematisch geeignete Marken gefunden. Modell noch nicht für die Handelsfreigabe validiert.'};
+    p.append(el('p',reason[d.state],'network-alert'));
+    if(d.best){const b=d.best,g=el('div',undefined,'plan-grid');g.append(metric('Forschungs-Limit',usd(b.entry)),metric('Forschungs-Stop',usd(b.stop)),metric('Forschungs-Ziel',usd(b.target)),metric('Netto-CRV',crvText(b.crv)),metric('Gewinnwahrscheinlichkeit',b.win===null?'Keine belastbare Stichprobe':pct(b.win)),metric('Netto-Erwartungswert',pct(b.ev)),metric('Ø Gewinn (Modell)',pct(b.gain)),metric('Ø Verlust (Modell)',pct(b.loss)),metric('Risiko inkl. Lückenpuffer',pct(b.gap_risk)),metric('Hypothetischer Depotanteil',pct(b.weight)),metric('Füllwahrscheinlichkeit',pct(b.fill)),metric('Kalibrierungsfälle',String(b.calibration_n)));p.append(g,el('p','Nur Forschung, kein Handelssignal. Einstieg und Marken sind fest, 0,30 % Gesamtkosten angenommen; Depotanteil ist ein modellierter Höchstwert, keine Verlustgarantie.','muted'))}
+    if(d.hedge){const h=d.hedge,g=el('div',undefined,'plan-grid');g.append(metric('Hedge-Referenz',h.benchmark||'Keine'),metric('Modell-Notional',pct(h.notional_ratio)),metric('Verlustschwanz ohne Hedge',pct(h.tail_unhedged)),metric('Verlustschwanz mit Hedge',pct(h.tail_hedged)),metric('Ø Szenario ohne Hedge',pct(h.mean_unhedged)),metric('Ø Szenario mit Hedge',pct(h.mean_hedged)));p.append(el('h4','Hedge-Szenario · Forschung'),g,el('p','12 historische 5-Tage-Blöcke; keine Absicherungsorder. Leihkosten und tatsächliche Ausführungsdaten fehlen.','muted'))}
+    return p;
+  }
   function item(t){return directory.get(normalizeTicker(t))}
   $('theme').onclick=()=>{const r=document.documentElement;r.dataset.theme=r.dataset.theme==='light'?'dark':'light';try{localStorage.setItem('macrowatch-theme',r.dataset.theme)}catch{}};
   function renderStatus(){
-    const a=data,ok=live();
+    const a=data,ok=live();riskOverview();
     if(!a){$('state').textContent='Nicht verfügbar';$('state').className='state-chip stale';$('statusText').textContent='Es ist noch kein verifizierter Modellstand verfügbar. Keine aktuellen Handelsideen.';$('checked').textContent=catalog?Object.keys(catalog.symbols).length:'–';$('evaluated').textContent='–';renderCatalog();return}
     $('asof').textContent=day(a.asof);
     $('state').textContent=ok&&a.status==='partial'?'Teilabdeckung · Einzelprüfung':ok?'Aktueller Modellstand':a.status==='archive'||a.schema==='macrowatch-modell61-v1'?'Historischer Modelltest':a.status==='partial'?'Teilweise bewertbar':a.status==='blocked'||connectionError?'Neue Bewertung ausstehend':'Abgelaufener Modellstand';
@@ -136,7 +174,8 @@
     $('evaluated').textContent=a.items.length;
     $('marketCoverage').textContent=a.universe?Object.entries(a.universe.markets).map(([k,v])=>k+': '+v.evaluated+' / '+v.members).join(' · ')+' · '+a.universe.unavailable+' nicht vollständig bewertet. Indexnähe: SPY-/IWM-Bestände; Überschneidungen einmal gezählt.':'Historischer 70-Aktien-Test; Vollmarkt-Screening eingerichtet, erster aktueller Lauf steht aus.';
     renderCatalog();
-    $('qualified').textContent=ok?a.qualified:a.qualified+' (nicht freigegeben)';
+    $('qualified').textContent='0';
+    if(currentAssessment()){ $('state').textContent=a.risk_policy?'Aktueller Prüfstand · Forschung':'Altmodell · Risiken gesperrt';$('statusText').textContent='Trend- und Prognosebewertung verfügbar. Keine Handelsfreigabe: Rendite-/Risikonetzwerk in Validierung.'; } 
     $('watchcount').textContent=a.observation.length;
     $('long').textContent=ok&&a.selected.length?a.selected.join(' · '):'Abwarten';
     $('tradeDate').textContent=ok?day(a.asof):'Keine aktuelle Freigabe';
@@ -192,7 +231,7 @@
     const tile=el('article',undefined,'idea-tile'+(i.ticker===selected?' is-selected':''));tile.dataset.ticker=i.ticker;
     const top=el('div',undefined,'idea-tile-top'),left=el('div'),b=el('button',i.ticker);b.type='button';b.onclick=()=>choose(i.ticker,true);
     const isDaily=live()&&data.selected.includes(i.ticker);
-    left.append(b,el('small',isDaily?'Tagesidee · Simulation':currentAssessment()?'Qualifiziert · nicht freigegeben':'Historischer Handelsplan'));
+    left.append(b,el('small',isDaily?'Tagesidee · Simulation':'Altmodell · Risiko gesperrt'));
     top.append(left,el('span',pct(i.handel.gewinnwahrscheinlichkeit)+' Modellschätzung'));tile.append(top);
     const chart=data.charts?.stocks?.[i.ticker];
     if(chart&&globalThis.MWChart){
@@ -204,8 +243,8 @@
   }
   function renderGallery(){
     const node=$('ideaGallery'),filter=$('ideaFilter').value||'all',query=normalizeTicker($('ideaSearch').value||'');
-    const all=data?.items?.filter(i=>i.handel)||[],today=data?.selected||[];
-    $('ideaCount').textContent=all.length?all.length+' qualifiziert':'–';
+    const all=data?.items?.filter(i=>i.handel)||[],today=[];
+    $('ideaCount').textContent=all.length?all.length+' gesperrte Altpläne':'0 freigegeben';
     if(filter==='options'){
       const options=(data?.charts?.options?.ideas||[]).filter(o=>!query||normalizeTicker(o.ticker).includes(query));
       $('ideaSummary').textContent='Optionsideen · eigener Optionswert und eigene Handelsmarken · '+options.length+' Forschungspläne';
@@ -231,9 +270,9 @@
     let rows=all.filter(i=>(filter!=='daily'||today.includes(i.ticker))&&(!query||normalizeTicker(i.ticker).includes(query)));
     rows.sort((a,b)=>(selectedOrder.get(a.ticker)??100)-(selectedOrder.get(b.ticker)??100)||b.handel.gewinnwahrscheinlichkeit-a.handel.gewinnwahrscheinlichkeit||a.ticker.localeCompare(b.ticker));
     const n=rows.length,pages=Math.max(1,Math.ceil(n/ideaPageSize));ideaPage=Math.min(ideaPage,pages-1);
-    $('ideaSummary').textContent=data?n+' Handelspläne · '+rows.filter(i=>data.charts?.stocks?.[i.ticker]).length+' Charts · '+day(data.asof)+' · Durchgezogen: Historie · gestrichelt: Szenario · gefärbte Linien: Handelsmarken. Gewinnwahrscheinlichkeiten sind Modellschätzungen, auch 100 % ist keine Garantie.'+(live()?' · Nur die fünf Tagesideen sind zur Simulation freigegeben.':' · Keine aktuelle Handelsfreigabe.'): 'Modellstand wird geladen.';
+    $('ideaSummary').textContent=data?n+' gesperrte Altpläne · '+rows.filter(i=>data.charts?.stocks?.[i.ticker]).length+' Charts · '+day(data.asof)+' · Durchgezogen: Historie · gestrichelt: Szenario · gefärbte Linien: Handelsmarken. Gewinnwahrscheinlichkeiten sind Modellschätzungen, auch 100 % ist keine Garantie.'+(live()?' · Nur die fünf Tagesideen sind zur Simulation freigegeben.':' · Keine aktuelle Handelsfreigabe.'): 'Modellstand wird geladen.';
     $('ideaPage').textContent=(ideaPage+1)+' / '+pages;$('ideaPrev').disabled=ideaPage===0;$('ideaNext').disabled=ideaPage>=pages-1;
-    node.replaceChildren(...(n?rows.slice(ideaPage*ideaPageSize,(ideaPage+1)*ideaPageSize).map(ideaTile):[el('p','Keine passenden Handelsideen.','empty')]));
+    node.replaceChildren(...(n?rows.slice(ideaPage*ideaPageSize,(ideaPage+1)*ideaPageSize).map(ideaTile):[el('p',data?.risk_policy?'Keine freigegebenen Handelsideen. Einzelne Forschungsbewertungen sind über die Tickersuche erreichbar.':'Keine passenden Handelsideen.','empty')]));
   }
   $('ideaFilter').onchange=()=>{ideaPage=0;renderGallery()};$('ideaSearch').oninput=()=>{ideaPage=0;renderGallery()};
   $('ideaPrev').onclick=()=>{ideaPage=Math.max(0,ideaPage-1);renderGallery()};$('ideaNext').onclick=()=>{ideaPage++;renderGallery()};
@@ -253,7 +292,7 @@
     const row=el('div',undefined,'network-summary');
     row.append(networkCard('Trendnetzwerk','5.4',tr.result,tr.cls,tr.note,'trend'),
       networkCard('Prognosenetzwerk','4.4',forecast.result,forecast.cls,forecast.note,'forecast'),
-      networkCard('Handelsnetzwerk','6.1',trade.result,trade.cls,trade.note,'trade'));
+      networkCard('Handelsnetzwerk',data?.risk_policy?'6.3':'6.1 (gesperrt)',trade.result,trade.cls,trade.note,'trade'));
     return row;
   }
   function unavailableSummary(pending=false,trend=null,unknown=false){
@@ -331,7 +370,7 @@
         if(!currentAssessment())notice.append(el('p','Historischer Prüfstand – keine aktuelle Handelsfreigabe.','muted'));
         const details=[summary,notice];
         if(f)details.push(forecastDetails(f,true));
-        if(t)details.push(tradeDetails(t,false,true));
+        if(t)details.push(tradeDetails(t,false,true));details.push(riskDetails(i.ticker,t?.handel));
         body.replaceChildren(...details);return;
       }
       notice.append(el('p','Prognosen für 5 / 20 / 60 Handelstage und Handelsplan nicht freigegeben. Keine geschätzten Ersatzwerte.','muted'));
@@ -342,20 +381,20 @@
     const runnable=live()&&data.selected.includes(i.ticker);
     const fresh=currentAssessment();
     const f5=i.forecast['5'];
-    badge.textContent=runnable?'Tagesidee':!fresh?'Historische Bewertung':i.handel?'Qualifiziert · nicht freigegeben':'Bewertet · Abwarten';
+    badge.textContent=runnable?'Tagesidee':!fresh?'Historische Bewertung':i.handel?'Altmodell · gesperrt':'Bewertet · Abwarten';
     badge.className='state-chip '+(runnable?'live':'stale');
-    const tradeNote=i.handel?(runnable?'Tagesidee · nur Simulation':!fresh?'Keine aktuelle Handelsfreigabe':!live()?'Marktabdeckung nicht ausreichend':'Nicht unter den freigegebenen fünf Tagesideen'):(i.grund||'Kein qualifizierter Handelsplan');
+    const tradeNote=i.handel?(runnable?'Tagesidee · nur Simulation':!fresh?'Keine aktuelle Handelsfreigabe':!live()?'Risikoprüfung gesperrt':'Nicht unter den freigegebenen fünf Tagesideen'):(i.grund||'Kein qualifizierter Handelsplan');
     const summary=networkSummary(
       {result:directions[i.trend],cls:dclass[i.trend],note:'Trend zum Modellstand · 21 Handelstage'},
       {result:directions[f5.richtung],cls:dclass[f5.richtung],note:'5 Handelstage · '+pct(f5.p[f5.richtung])+' Klassenwahrsch.'},
-      {result:i.handel?'Long-Plan qualifiziert':'Abwarten',cls:i.handel?(runnable?'good':'muted'):'muted',note:tradeNote});
+      {result:i.handel?'Long-Altplan gesperrt':'Abwarten',cls:i.handel?(runnable?'good':'muted'):'muted',note:tradeNote});
     const forecasts=forecastDetails(i.forecast),p=tradeDetails(i,runnable);
     const children=[summary];
     if(!fresh)children.push(el('p','Historischer Modellstand – nicht als neue Handelsidee verwenden.','network-alert'));
-    else if(!live())children.push(el('p','Marktabdeckung nicht ausreichend – keine Handelsfreigabe.','network-alert'));
+    else if(!live())children.push(el('p','Risikonetzwerk: keine Handelsfreigabe.','network-alert'));
     else if(data.status==='partial')children.push(el('p','Teilabdeckung des Gesamtmarktes. Diese Aktie wurde vollständig geprüft.','network-alert'));
     if(i.handel)children.push(chartPanel(i));
-    children.push(forecasts,p);
+    children.push(forecasts,p,riskDetails(i.ticker,i.handel));
     body.replaceChildren(...children);
     document.querySelectorAll('.model-row').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.ticker===i.ticker)));
   }
@@ -371,7 +410,7 @@
     $('pageInfo').textContent=(page+1)+' / '+pages;$('prevPage').disabled=page===0;$('nextPage').disabled=page>=pages-1;
     ordered.slice(page*pageSize,(page+1)*pageSize).forEach(i=>{
       const r=el('tr'),f=(i.forecast||i.detail?.forecast)?.[h],td=el('td'),b=el('button',i.ticker);b.type='button';b.onclick=()=>choose(i.ticker,true);td.append(b);r.append(td);
-      const vals=i.pending?['–','–','–','Bewertung ausstehend']:i.missing?[directions[i.detail?.trend]||'–',f?directions[f.richtung]+' (Teil)':'–',f?pct(f.p[f.richtung])+' (Teil)':'–',i.detail?.trade?(i.detail.trade.handel?'Forschungsplan':'Abwarten (Teil)'):'Nicht bewertbar']:[directions[i.trend],directions[f.richtung],pct(f.p[f.richtung]),live()&&data.selected.includes(i.ticker)?'Tagesidee':i.handel?'Qualifiziert (keine Freigabe)':'Abwarten'];
+      const vals=i.pending?['–','–','–','Bewertung ausstehend']:i.missing?[directions[i.detail?.trend]||'–',f?directions[f.richtung]+' (Teil)':'–',f?pct(f.p[f.richtung])+' (Teil)':'–',i.detail?.trade?(i.detail.trade.handel?'Forschungsplan':'Abwarten (Teil)'):'Nicht bewertbar']:[directions[i.trend],directions[f.richtung],pct(f.p[f.richtung]),live()&&data.selected.includes(i.ticker)?'Tagesidee':i.handel?'Altplan gesperrt':'Abwarten'];
       vals.forEach((v,j)=>{const t=el('td',v,j===0?dclass[i.trend||i.detail?.trend]:j===1?dclass[f?.richtung]:'');t.dataset.label=cols[j+1];r.append(t)});tbody.append(r);
     });table.append(tbody);s.append(table);$('allRows').replaceChildren(s);
   }
@@ -409,10 +448,10 @@
         changed=!catalog||stock.generated_at!==catalog.generated_at;catalog=stock;
       }
       const res=await Promise.all([direct,docs].map(async raw=>{try{const a=await decodeFeed(raw);return valid(a)?a:null}catch{return null}}));
-      const candidates=res.filter(Boolean).sort((a,b)=>b.asof.localeCompare(a.asof)||Date.parse(b.checked_at)-Date.parse(a.checked_at));
+      const candidates=res.filter(a=>a&&(!data?.risk_policy||a.risk_policy)).sort((a,b)=>b.asof.localeCompare(a.asof)||Date.parse(b.checked_at)-Date.parse(a.checked_at));
       if(candidates.length){
         const next=candidates[0];
-        if(!data||next.asof>data.asof||next.asof===data.asof&&Date.parse(next.checked_at)>=Date.parse(data.checked_at)){changed=changed||!data||next.manifest_sha256!==data.manifest_sha256||next.schema!==data.schema||next.release_policy!==data.release_policy||next.partial_method!==data.partial_method||Boolean(next.charts)!==Boolean(data.charts);data=next;connectionError=false;}
+        if(!data||next.asof>data.asof||next.asof===data.asof&&Date.parse(next.checked_at)>=Date.parse(data.checked_at)){changed=changed||!data||next.manifest_sha256!==data.manifest_sha256||next.schema!==data.schema||next.release_policy!==data.release_policy||next.partial_method!==data.partial_method||Boolean(next.charts)!==Boolean(data.charts)||Boolean(next.risk_policy)!==Boolean(data.risk_policy);data=next;connectionError=false;}
         else connectionError=true;
       }else connectionError=true;
       if(changed)reindex(data);

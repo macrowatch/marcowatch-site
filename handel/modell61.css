@@ -122,3 +122,5 @@
 /* Override legacy global SVG outline styling only inside financial charts. */
 .mw-chart svg .chart-tick,.mw-chart svg .projection-zone,.mw-chart svg .chart-band{stroke:none;stroke-width:0}
 .mw-chart svg .chart-tick{font-weight:500;paint-order:normal}
+
+.risk-overview{margin:0 0 16px}.risk-overview h2{margin:0 0 8px;font-size:1.05rem}.risk-overview>.plan-grid{margin:12px 0}.risk-overview strong.bad{display:block;margin:10px 0}.risk-detail .plan-grid{margin:12px 0}.risk-detail h4{margin:16px 0 8px;font-size:.95rem}.risk-detail .network-alert{margin:8px 0}.risk-overview .muted,.risk-detail .muted{line-height:1.5}
