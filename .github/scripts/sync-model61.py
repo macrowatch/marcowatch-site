@@ -28,9 +28,26 @@ def number(x,lo=-math.inf,hi=math.inf):
 def ticker(t):
     check(isinstance(t,str) and TICKER.fullmatch(t));return t
 def normal(t):return re.sub(r"^([A-Z0-9]+)[.]([A-Z])$",r"\1-\2",t)
+def validate_forecast(f,asof):
+    check(set(f)=={"5","20","60"})
+    for r in f.values():
+        check(set(r)=={"richtung","ziel","p"} and r["richtung"] in DIRECTIONS and day(r["ziel"])>asof)
+        p=r["p"];check(set(p)==DIRECTIONS)
+        for x in p.values():number(x,0,1)
+        check(abs(sum(p.values())-1)<1e-5 and p[r["richtung"]]>=max(p.values())-1e-6)
+def validate_trade(p,asof):
+    check(isinstance(p,dict) and set(p)==PLAN and p["einstieg"] in ("Open","Limit"))
+    check((p["limit"] is None)==(p["einstieg"]=="Open"))
+    if p["limit"] is not None:number(p["limit"],0)
+    for k in ("stoppabstand","zielabstand"):number(p[k],0)
+    number(p["gewinnwahrscheinlichkeit"],.60,1)
+    number(p["fuellwahrscheinlichkeit"],.25,1)
+    number(p["netto_erwartung"],.002)
+    check(day(p["termin"])>asof and day(p["spaetester_ausstieg"])>=p["termin"])
 def validate(a):
     full=a.get("schema")=="macrowatch-modell61-v2"
-    check(set(a)==(FIELDS|{"universe","missing"}|({"missing_details"} if "missing_details" in a else set()) if full else FIELDS) and (full or a.get("schema")=="macrowatch-modell61-v1") and a["status"] in (("live","partial","blocked") if full else ("archive","live","blocked")))
+    optional={k for k in ("missing_details","release_policy","partial_method") if k in a}
+    check(set(a)==(FIELDS|{"universe","missing"}|optional if full else FIELDS) and (full or a.get("schema")=="macrowatch-modell61-v1") and a["status"] in (("live","partial","blocked") if full else ("archive","live","blocked")))
     check(a["source"]=="Trend 5.4 · Prognose Meta 4.4 · Handel 6.1" and re.fullmatch(r"[a-f0-9]{64}",a["manifest_sha256"]))
     check(day(a["attempt_date"])>=day(a["asof"]));timestamp(a["checked_at"])
     if a["status"] in ("live","partial"):
@@ -47,14 +64,28 @@ def validate(a):
         check(type(a["checked"]) is int and 2500<=a["checked"]<=10000 and a["checked"]==u["total"]==u["evaluated"]+u["unavailable"] and len(a["items"])==u["evaluated"])
         check(isinstance(missing,list) and len(missing)==len(set(missing))==u["unavailable"])
         for t in missing:ticker(t)
+        if "release_policy" in a:check(a["release_policy"]=="individual-v1")
+        extended="partial_method" in a
+        if extended:check(a["partial_method"]=="independent-v1" and "missing_details" in a and a.get("release_policy")=="individual-v1")
         if "missing_details" in a:
             details=a["missing_details"];check(isinstance(details,dict) and set(details)==set(missing))
             for t,d in details.items():
-                check(set(d)=={"reason","sessions","trend"} and d["reason"] in MISSING_REASONS)
+                check(set(d)==({"reason","sessions","trend"}|({"warnings","forecast","forecast_method","trade"} if extended else set())) and d["reason"] in MISSING_REASONS)
                 n=d["sessions"];tr=d["trend"]
                 check(n is None or type(n) is int and 1<=n<=3000)
                 check(tr is None or tr in DIRECTIONS and n is not None and n>=21)
                 check(d["reason"]!="short_price_history" or n is not None and n<333)
+                if extended:
+                    w=d["warnings"];check(isinstance(w,list) and len(w)==len(set(w)) and w and w[0]==d["reason"] and set(w)<=MISSING_REASONS)
+                    f=d["forecast"];p=d["trade"];method=d["forecast_method"];check((f is None and method is None) or (f is not None and method in ("meta44-partial","price21-v1") and (method!="meta44-partial" or n is not None and n>=333)))
+                    if f is not None:
+                        check(n is not None and n>=21 and tr in DIRECTIONS);validate_forecast(f,a["asof"])
+                    if p is not None:
+                        check(n is not None and n>=127 and set(p)=={"status","grund","handel"} and p["status"] in ("Modellidee","Abwarten"))
+                        if p["status"]=="Modellidee":
+                            check(p["grund"] is None and f is not None and tr in DIRECTIONS);validate_trade(p["handel"],a["asof"])
+                        else:check(p["handel"] is None and p["grund"] in REASONS)
+
         bounds={"Nasdaq":(2500,8500,"Nasdaq Trader Symbol Directory"),"S&P 500":(495,510,"SPY equity holdings (index proxy)"),"Russell 2000":(1700,2200,"IWM equity holdings (index proxy)"),"NYSE":(1000,4000,"Nasdaq Trader Other Listed Directory"),"NYSE American":(100,1000,"Nasdaq Trader Other Listed Directory")}
         for k,m in u["markets"].items():
             lo,hi,source=bounds[k]
@@ -66,22 +97,10 @@ def validate(a):
     rows={}
     for i in a["items"]:
         check(set(i)==ROW);t=ticker(i["ticker"]);check(t not in rows and i["trend"] in DIRECTIONS and i["status"] in ("Modellidee","Abwarten"))
-        f=i["forecast"];check(set(f)=={"5","20","60"})
-        for r in f.values():
-            check(set(r)=={"richtung","ziel","p"} and r["richtung"] in DIRECTIONS and day(r["ziel"])>a["asof"])
-            p=r["p"];check(set(p)==DIRECTIONS)
-            for x in p.values():number(x,0,1)
-            check(abs(sum(p.values())-1)<1e-5 and p[r["richtung"]]>=max(p.values())-1e-6)
+        validate_forecast(i["forecast"],a["asof"])
         if i["status"]=="Modellidee":
             check(i["grund"] is None and isinstance(i["handel"],dict))
-            p=i["handel"];check(set(p)==PLAN and p["einstieg"] in ("Open","Limit"))
-            check((p["limit"] is None)==(p["einstieg"]=="Open"))
-            if p["limit"] is not None:number(p["limit"],0)
-            for k in ("stoppabstand","zielabstand"):number(p[k],0)
-            number(p["gewinnwahrscheinlichkeit"],.60,1)
-            number(p["fuellwahrscheinlichkeit"],.25,1)
-            number(p["netto_erwartung"],.002)
-            check(day(p["termin"])>a["asof"] and day(p["spaetester_ausstieg"])>=p["termin"])
+            validate_trade(i["handel"],a["asof"])
         else:check(i["handel"] is None and i["grund"] in REASONS)
         rows[t]=i
     if full:check(len({normal(t) for t in [*a["missing"],*rows]})==a["checked"])
@@ -122,7 +141,10 @@ def forward(a,b):
     if a["asof"]<b["asof"] or a["attempt_date"]<b["attempt_date"]:return False
     if a["asof"]==b["asof"] and b["status"]=="live" and b["schema"]==a["schema"]:
         if a["status"]=="live" or a["attempt_date"]<=b["asof"]:return False
-    if a["asof"]==b["asof"] and a["attempt_date"]==b["attempt_date"] and a["status"]==b["status"] and timestamp(a["checked_at"])<=timestamp(b["checked_at"]):return False
+    if a["asof"]==b["asof"] and a["attempt_date"]==b["attempt_date"]:
+        if b.get("release_policy")=="individual-v1" and a.get("release_policy")!="individual-v1":return False
+        if b.get("partial_method")=="independent-v1" and a.get("partial_method")!="independent-v1":return False
+        if a["status"]==b["status"] and timestamp(a["checked_at"])<=timestamp(b["checked_at"]):return False
     return True
 def main():
     parser=argparse.ArgumentParser(description=__doc__)

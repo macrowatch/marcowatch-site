@@ -45,6 +45,13 @@
   const validNumber=(v,lo,hi)=>typeof v==='number'&&Number.isFinite(v)&&v>=lo&&v<=hi;
   const dateOK=x=>typeof x==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(x);
   const dir=x=>Object.hasOwn(directions,x);
+  const tradeReasons=['Verkürzte Sitzung','Trend und Prognose abwärts','Kein qualifizierter Handelsplan'];
+  function validForecast(f,asof){
+    return f&&Object.keys(f).length===3&&['5','20','60'].every(h=>{const x=f[h];return x&&dir(x.richtung)&&dateOK(x.ziel)&&x.ziel>asof&&['ab','seit','auf'].every(k=>validNumber(x.p?.[k],0,1))&&Math.abs(x.p.ab+x.p.seit+x.p.auf-1)<=1e-5&&x.p[x.richtung]>=Math.max(x.p.ab,x.p.seit,x.p.auf)-1e-6});
+  }
+  function validPlan(t,asof){
+    return t&&['Open','Limit'].includes(t.einstieg)&&(t.einstieg==='Open'?t.limit===null:validNumber(t.limit,0,Infinity))&&validNumber(t.gewinnwahrscheinlichkeit,.6,1)&&validNumber(t.fuellwahrscheinlichkeit,.25,1)&&validNumber(t.netto_erwartung,.002,Infinity)&&validNumber(t.stoppabstand,0,Infinity)&&validNumber(t.zielabstand,0,Infinity)&&dateOK(t.termin)&&t.termin>asof&&dateOK(t.spaetester_ausstieg)&&t.spaetester_ausstieg>=t.termin;
+  }
   function valid(a){
     const full=a?.schema==='macrowatch-modell61-v2';
     if((!full&&a?.schema!=='macrowatch-modell61-v1')||!['live','archive','blocked','partial'].includes(a.status)||!dateOK(a.asof)||!dateOK(a.attempt_date)||!Number.isFinite(Date.parse(a.checked_at))||!Array.isArray(a.items)||!Array.isArray(a.selected)||!Array.isArray(a.observation))return false;
@@ -53,9 +60,20 @@
       if(!a.universe||!Array.isArray(a.missing)||a.universe.total!==a.checked||a.universe.evaluated!==a.items.length||a.universe.unavailable!==a.missing.length||a.checked!==a.items.length+a.missing.length||new Set(a.missing).size!==a.missing.length||!['Nasdaq','S&P 500','Russell 2000'].every(k=>{const x=a.universe.markets?.[k];return x&&Number.isInteger(x.members)&&Number.isInteger(x.evaluated)&&x.evaluated>=0&&x.evaluated<=x.members}))return false;
       const covered=Object.values(a.universe.markets).every(x=>x.evaluated>=.8*x.members);
       if(a.status!=='blocked'&&(a.status==='live')!==covered)return false;
+      if(a.release_policy!==undefined&&a.release_policy!=='individual-v1')return false;
+      const extended=a.partial_method!==undefined;
+      if(extended&&(a.partial_method!=='independent-v1'||a.release_policy!=='individual-v1'||!a.missing_details))return false;
       if(a.missing_details){
         if(Object.keys(a.missing_details).length!==a.missing.length)return false;
-        for(const t of a.missing){const d=a.missing_details[t];if(!d||!Object.hasOwn(reasons,d.reason)||!(d.sessions===null||Number.isInteger(d.sessions)&&d.sessions>=1&&d.sessions<=3000)||!(d.trend===null||dir(d.trend)&&d.sessions>=21)||d.reason==='short_price_history'&&!(d.sessions>=1&&d.sessions<333))return false}
+        for(const t of a.missing){
+          const d=a.missing_details[t];if(!d||!Object.hasOwn(reasons,d.reason)||!(d.sessions===null||Number.isInteger(d.sessions)&&d.sessions>=1&&d.sessions<=3000)||!(d.trend===null||dir(d.trend)&&d.sessions>=21)||d.reason==='short_price_history'&&!(d.sessions>=1&&d.sessions<333))return false;
+          if(extended){
+            const w=d.warnings,f=d.forecast,p=d.trade,method=d.forecast_method;
+            if(!Array.isArray(w)||!w.length||new Set(w).size!==w.length||w[0]!==d.reason||!w.every(x=>Object.hasOwn(reasons,x)))return false;
+            if(f===null?method!==null:(!['price21-v1','meta44-partial'].includes(method)||d.sessions<21||!dir(d.trend)||method==='meta44-partial'&&d.sessions<333||!validForecast(f,a.asof)))return false;
+            if(p!==null&&(!p||d.sessions<127||!['Modellidee','Abwarten'].includes(p.status)||(p.status==='Modellidee'?(p.grund!==null||!f||!validPlan(p.handel,a.asof)):(p.handel!==null||!tradeReasons.includes(p.grund)))))return false;
+          }
+        }
       }
     }else if(a.checked!==70||a.items.length!==70)return false;
     const m=new Map(),canonical=new Set();
@@ -74,24 +92,24 @@
     const count=a.items.filter(i=>i.status==='Modellidee').length;
     return a.qualified===count&&a.selected.length===Math.min(5,count)&&a.observation.length===Math.min(5,a.items.length-count)&&new Set(a.selected).size===a.selected.length&&new Set(a.observation).size===a.observation.length&&a.selected.every(t=>m.get(t)?.status==='Modellidee')&&a.observation.every(t=>m.get(t)?.status==='Abwarten');
   }
-  function live(){return Boolean(data&&!connectionError&&data.schema==='macrowatch-modell61-v2'&&data.status==='live'&&Date.now()<Date.parse(data.entry_deadline))}
+  function live(){return currentAssessment()&&(data.status==='live'||data.release_policy==='individual-v1')}
   function item(t){return directory.get(normalizeTicker(t))}
   $('theme').onclick=()=>{const r=document.documentElement;r.dataset.theme=r.dataset.theme==='light'?'dark':'light';try{localStorage.setItem('macrowatch-theme',r.dataset.theme)}catch{}};
   function renderStatus(){
     const a=data,ok=live();
     if(!a){$('state').textContent='Nicht verfügbar';$('state').className='state-chip stale';$('statusText').textContent='Es ist noch kein verifizierter Modellstand verfügbar. Keine aktuellen Handelsideen.';$('checked').textContent=catalog?Object.keys(catalog.symbols).length:'–';$('evaluated').textContent='–';renderCatalog();return}
     $('asof').textContent=day(a.asof);
-    $('state').textContent=ok?'Aktueller Modellstand':a.status==='archive'||a.schema==='macrowatch-modell61-v1'?'Historischer Modelltest':a.status==='partial'?'Teilweise bewertbar':a.status==='blocked'||connectionError?'Neue Bewertung ausstehend':'Abgelaufener Modellstand';
+    $('state').textContent=ok&&a.status==='partial'?'Teilabdeckung · Einzelprüfung':ok?'Aktueller Modellstand':a.status==='archive'||a.schema==='macrowatch-modell61-v1'?'Historischer Modelltest':a.status==='partial'?'Teilweise bewertbar':a.status==='blocked'||connectionError?'Neue Bewertung ausstehend':'Abgelaufener Modellstand';
     $('state').className='state-chip '+(ok?'live':'stale');
-    $('statusText').textContent=ok?'Verifizierte Modellbewertung der letzten abgeschlossenen US-Sitzung. Neue Handelsideen stammen ausschließlich aus dem Modell.':
-      a.status==='partial'?'Vollständige Mitgliederliste geprüft, aber weniger als 80 % mindestens eines Marktes vollständig bewertbar. Keine Handelsfreigabe.':a.status==='archive'||a.schema==='macrowatch-modell61-v1'?'Historische Auswertung des '+day(a.asof)+' mit dem neuen Modell. Noch kein aktueller Live-Stand – die unten angezeigten Beobachtungen sind keine aktuellen Handelssignale.':
+    $('statusText').textContent=ok&&a.status==='partial'?'Marktabdeckung unter 80 % in mindestens einem Markt. Vollständig geprüfte Aktien können individuell für die Simulation freigegeben werden. Teilbewertungen bleiben Forschung.':ok?'Verifizierte Modellbewertung der letzten abgeschlossenen US-Sitzung. Neue Handelsideen stammen ausschließlich aus dem Modell.':
+      a.status==='partial'?(a.release_policy==='individual-v1'?'Teilabdeckung · kein aktuell gültiger Handelszeitraum.':'Vollständige Mitgliederliste geprüft, aber weniger als 80 % mindestens eines Marktes vollständig bewertbar. Keine Handelsfreigabe.'):a.status==='archive'||a.schema==='macrowatch-modell61-v1'?'Historische Auswertung des '+day(a.asof)+' mit dem neuen Modell. Noch kein aktueller Live-Stand – die unten angezeigten Beobachtungen sind keine aktuellen Handelssignale.':
       'Keine gültige aktuelle Handelsfreigabe. '+(a.status==='blocked'?'Für den '+day(a.attempt_date)+' war keine vollständige neue Bewertung verfügbar. ':'')+'Letzter geprüfter Modellstand: '+day(a.asof)+'.';
     if(connectionError)$('statusText').textContent+=' Datenabruf momentan gestört.';
     $('checkedAt').textContent='Letzte Prüfung: '+time(a.checked_at)+' (Berlin)';
     $('deadline').textContent=a.entry_deadline?(ok?'Gültig bis US-Eröffnung: ':'Abgelaufen / gültig gewesen bis: ')+time(a.entry_deadline)+' (Berlin)':'Archiv · keine aktuelle Gültigkeit';
-    $('checked').textContent=catalog?Object.keys(catalog.symbols).length:a.checked;
+    $('checked').textContent=a.schema==='macrowatch-modell61-v2'?a.checked:(catalog?Object.keys(catalog.symbols).length:a.checked);
     $('evaluated').textContent=a.items.length;
-    $('marketCoverage').textContent=a.universe?Object.entries(a.universe.markets).map(([k,v])=>k+': '+v.evaluated+' / '+v.members).join(' · ')+' · '+a.universe.unavailable+' ohne ausreichende Daten. Indexnähe: SPY-/IWM-Bestände; Überschneidungen einmal gezählt.':'Historischer 70-Aktien-Test; Vollmarkt-Screening eingerichtet, erster aktueller Lauf steht aus.';
+    $('marketCoverage').textContent=a.universe?Object.entries(a.universe.markets).map(([k,v])=>k+': '+v.evaluated+' / '+v.members).join(' · ')+' · '+a.universe.unavailable+' nicht vollständig bewertet. Indexnähe: SPY-/IWM-Bestände; Überschneidungen einmal gezählt.':'Historischer 70-Aktien-Test; Vollmarkt-Screening eingerichtet, erster aktueller Lauf steht aus.';
     renderCatalog();
     $('qualified').textContent=ok?a.qualified:a.qualified+' (nicht freigegeben)';
     $('watchcount').textContent=a.observation.length;
@@ -146,6 +164,39 @@
       {result:unavailable,cls:'muted',note},
       {result:unavailable,cls:'muted',note:'Keine Handelsfreigabe'});
   }
+  function forecastDetails(fcast,research=false){
+    const forecasts=el('section',undefined,'network-details forecast-details');
+    forecasts.append(el('h3',research?'Teilprognose nach Zeithorizont':'Prognose nach Zeithorizont','network-detail-heading'));
+    const g=el('div',undefined,'forecast-grid');
+    for(const h of ['5','20','60']){
+      const f=fcast[h],c=el('div',undefined,'forecast-cell');c.append(el('small',h+' Handelstage · bis '+day(f.ziel)),el('h3',directions[f.richtung],dclass[f.richtung]),...['ab','seit','auf'].map(k=>probability(f,k)));g.append(c);
+    }
+    forecasts.append(g);
+    return forecasts;
+  }
+  function tradeDetails(i,runnable=false,research=false){
+    const p=el('section',undefined,'network-details trade-details');
+    p.append(el('h3','Handelsbewertung · Aktien und Optionen','network-detail-heading'));
+    if(i.handel){
+      const a=i.handel;
+      const panel=el('div',undefined,'plan');
+      panel.append(el('b',research?'Forschungsplan · keine Handelsfreigabe':runnable?'Modell-Handelsplan · nur Simulation':'Berechneter Modell-Handelsplan · keine aktuelle Freigabe'),
+        el('p','Einstiegssitzung '+day(a.termin)+' · spätestens bis '+day(a.spaetester_ausstieg),'muted'));
+      const z=el('div',undefined,'plan-grid');
+      z.append(metric('Einstieg',a.einstieg==='Open'?'Eröffnung':'Limit '+usd(a.limit)),metric('Stop-Abstand',usd(a.stoppabstand)),metric('Ziel-Abstand',usd(a.zielabstand)),metric('Gewinnwahrsch. (kalibriert)',pct(a.gewinnwahrscheinlichkeit)),metric('Füllwahrsch.',pct(a.fuellwahrscheinlichkeit)),metric('Erwarteter Nettoertrag',pct(a.netto_erwartung)));
+      panel.append(z,el('p','Stop und Ziel sind Abstände vom tatsächlichen Ausführungskurs.','explain'));
+      p.append(panel);
+    }else{
+      p.append(el('p','Keine Handelsfreigabe','network-no-plan'),
+        el('p','Kein freigegebener Einstieg, Stop-Loss oder Ausstieg. Keine Gewinnwahrscheinlichkeit für einen konkreten Plan veröffentlicht.','muted'));
+    }
+    const modes=el('div',undefined,'network-modes');
+    for(const label of ['Short','Seitwärts','Optionen']){
+      const m=el('div');m.append(el('small',label),el('strong','Nicht freigegeben','muted'));modes.append(m);
+    }
+    p.append(modes);
+    return p;
+  }
   function renderDetail(){
     const i=item(selected),body=$('detailBody'),title=$('detailTitle'),sub=$('detailSub'),badge=$('detailTag');
     badge.hidden=false;badge.className='state-chip stale';
@@ -164,12 +215,26 @@
       return;
     }
     if(i.missing){
-      const d=i.detail;
-      sub.textContent='Im Aktienuniversum erfasst · Prüfung vom '+day(data.asof)+groups;badge.textContent=d?.trend?'Trend bewertet · Prognose offen':'Daten fehlen';
+      const d=i.detail,f=d?.forecast,t=d?.trade,extended=data.partial_method==='independent-v1';
+      sub.textContent='Im Aktienuniversum erfasst · Prüfung vom '+day(data.asof)+groups;badge.textContent=extended?'Teilbewertung · Datenlücken':d?.trend?'Trend bewertet · Prognose offen':'Daten fehlen';
       const notice=el('div',undefined,'network-alert');
       if(Number.isInteger(d?.sessions))notice.append(el('p','Überprüfte Kurshistorie: '+d.sessions+' Handelstage.'));
-      notice.append(el('p',reasons[d?.reason]||'Die Aktie konnte mit den verfügbaren Pflichtdaten nicht vollständig bewertet werden.'),
-        el('p','Prognosen für 5 / 20 / 60 Handelstage und Handelsplan nicht freigegeben. Keine geschätzten Ersatzwerte.','muted'));
+      for(const reason of d?.warnings||[d?.reason])notice.append(el('p',reasons[reason]||'Die Aktie konnte mit den verfügbaren Pflichtdaten nicht vollständig bewertet werden.'));
+      if(extended){
+        const f5=f?.['5'],note=d?.forecast_method==='meta44-partial'?'Meta 4.4 · fehlende Eingaben':'Preisbasierte Kurz-Historie · Forschung';
+        const summary=networkSummary(
+          d?.trend?{result:directions[d.trend],cls:dclass[d.trend],note:'Trend zum Prüfstand · 21 Handelstage'}:{result:'Nicht bewertbar',cls:'muted',note:'Erforderliche Daten fehlen.'},
+          f5?{result:directions[f5.richtung],cls:dclass[f5.richtung],note:note+' · 5 Handelstage · '+pct(f5.p[f5.richtung])}:{result:'Nicht bewertbar',cls:'muted',note:'Erforderliche Daten fehlen.'},
+          t?{result:t.handel?'Forschungsplan':'Abwarten',cls:'muted',note:t.handel?'Teilbewertung · keine Handelsfreigabe':t.grund}:{result:'Nicht bewertbar',cls:'muted',note:'Keine Handelsfreigabe'});
+        notice.append(el('p','Teilbewertung mit verfügbaren echten Daten. Keine erfundenen Ersatzwerte. Nicht als qualifizierte Handelsidee verwenden.','muted'));
+        if(d?.forecast_method==='price21-v1')notice.append(el('p','Die preisbasierte Kurz-Historie-Prognose ist noch nicht ausreichend validiert.','muted'));
+        if(!currentAssessment())notice.append(el('p','Historischer Prüfstand – keine aktuelle Handelsfreigabe.','muted'));
+        const details=[summary,notice];
+        if(f)details.push(forecastDetails(f,true));
+        if(t)details.push(tradeDetails(t,false,true));
+        body.replaceChildren(...details);return;
+      }
+      notice.append(el('p','Prognosen für 5 / 20 / 60 Handelstage und Handelsplan nicht freigegeben. Keine geschätzten Ersatzwerte.','muted'));
       if(!currentAssessment())notice.append(el('p','Historischer Prüfstand – keine aktuelle Handelsfreigabe.','muted'));
       body.replaceChildren(unavailableSummary(false,d?.trend),notice);return;
     }
@@ -184,36 +249,11 @@
       {result:directions[i.trend],cls:dclass[i.trend],note:'Trend zum Modellstand · 21 Handelstage'},
       {result:directions[f5.richtung],cls:dclass[f5.richtung],note:'5 Handelstage · '+pct(f5.p[f5.richtung])+' Klassenwahrsch.'},
       {result:i.handel?'Long-Plan qualifiziert':'Abwarten',cls:i.handel?(runnable?'good':'muted'):'muted',note:tradeNote});
-    const forecasts=el('section',undefined,'network-details forecast-details');
-    forecasts.append(el('h3','Prognose nach Zeithorizont','network-detail-heading'));
-    const g=el('div',undefined,'forecast-grid');
-    for(const h of ['5','20','60']){
-      const f=i.forecast[h],c=el('div',undefined,'forecast-cell');c.append(el('small',h+' Handelstage · bis '+day(f.ziel)),el('h3',directions[f.richtung],dclass[f.richtung]),...['ab','seit','auf'].map(k=>probability(f,k)));g.append(c);
-    }
-    forecasts.append(g);
-    const p=el('section',undefined,'network-details trade-details');
-    p.append(el('h3','Handelsbewertung · Aktien und Optionen','network-detail-heading'));
-    if(i.handel){
-      const a=i.handel;
-      const panel=el('div',undefined,'plan');
-      panel.append(el('b',runnable?'Modell-Handelsplan · nur Simulation':'Berechneter Modell-Handelsplan · keine aktuelle Freigabe'),
-        el('p','Einstiegssitzung '+day(a.termin)+' · spätestens bis '+day(a.spaetester_ausstieg),'muted'));
-      const z=el('div',undefined,'plan-grid');
-      z.append(metric('Einstieg',a.einstieg==='Open'?'Eröffnung':'Limit '+usd(a.limit)),metric('Stop-Abstand',usd(a.stoppabstand)),metric('Ziel-Abstand',usd(a.zielabstand)),metric('Gewinnwahrsch. (kalibriert)',pct(a.gewinnwahrscheinlichkeit)),metric('Füllwahrsch.',pct(a.fuellwahrscheinlichkeit)),metric('Erwarteter Nettoertrag',pct(a.netto_erwartung)));
-      panel.append(z,el('p','Stop und Ziel sind Abstände vom tatsächlichen Ausführungskurs.','explain'));
-      p.append(panel);
-    }else{
-      p.append(el('p','Keine Handelsfreigabe','network-no-plan'),
-        el('p','Kein freigegebener Einstieg, Stop-Loss oder Ausstieg. Keine Gewinnwahrscheinlichkeit für einen konkreten Plan veröffentlicht.','muted'));
-    }
-    const modes=el('div',undefined,'network-modes');
-    for(const label of ['Short','Seitwärts','Optionen']){
-      const m=el('div');m.append(el('small',label),el('strong','Nicht freigegeben','muted'));modes.append(m);
-    }
-    p.append(modes);
+    const forecasts=forecastDetails(i.forecast),p=tradeDetails(i,runnable);
     const children=[summary];
     if(!fresh)children.push(el('p','Historischer Modellstand – nicht als neue Handelsidee verwenden.','network-alert'));
     else if(!live())children.push(el('p','Marktabdeckung nicht ausreichend – keine Handelsfreigabe.','network-alert'));
+    else if(data.status==='partial')children.push(el('p','Teilabdeckung des Gesamtmarktes. Diese Aktie wurde vollständig geprüft.','network-alert'));
     children.push(forecasts,p);
     body.replaceChildren(...children);
     document.querySelectorAll('.model-row').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.ticker===i.ticker)));
@@ -229,8 +269,8 @@
     const tbody=el('tbody');const pages=Math.max(1,Math.ceil(ordered.length/pageSize));page=Math.min(page,pages-1);
     $('pageInfo').textContent=(page+1)+' / '+pages;$('prevPage').disabled=page===0;$('nextPage').disabled=page>=pages-1;
     ordered.slice(page*pageSize,(page+1)*pageSize).forEach(i=>{
-      const r=el('tr'),f=i.forecast?.[h],td=el('td'),b=el('button',i.ticker);b.type='button';b.onclick=()=>choose(i.ticker,true);td.append(b);r.append(td);
-      const vals=i.pending?['–','–','–','Bewertung ausstehend']:i.missing?[directions[i.detail?.trend]||'–','–','–','Nicht bewertbar']:[directions[i.trend],directions[f.richtung],pct(f.p[f.richtung]),live()&&data.selected.includes(i.ticker)?'Tagesidee':i.handel?'Qualifiziert (keine Freigabe)':'Abwarten'];
+      const r=el('tr'),f=(i.forecast||i.detail?.forecast)?.[h],td=el('td'),b=el('button',i.ticker);b.type='button';b.onclick=()=>choose(i.ticker,true);td.append(b);r.append(td);
+      const vals=i.pending?['–','–','–','Bewertung ausstehend']:i.missing?[directions[i.detail?.trend]||'–',f?directions[f.richtung]+' (Teil)':'–',f?pct(f.p[f.richtung])+' (Teil)':'–',i.detail?.trade?(i.detail.trade.handel?'Forschungsplan':'Abwarten (Teil)'):'Nicht bewertbar']:[directions[i.trend],directions[f.richtung],pct(f.p[f.richtung]),live()&&data.selected.includes(i.ticker)?'Tagesidee':i.handel?'Qualifiziert (keine Freigabe)':'Abwarten'];
       vals.forEach((v,j)=>{const t=el('td',v,j===0?dclass[i.trend||i.detail?.trend]:j===1?dclass[f?.richtung]:'');t.dataset.label=cols[j+1];r.append(t)});tbody.append(r);
     });table.append(tbody);s.append(table);$('allRows').replaceChildren(s);
   }
@@ -271,7 +311,7 @@
       const candidates=res.filter(Boolean).sort((a,b)=>b.asof.localeCompare(a.asof)||Date.parse(b.checked_at)-Date.parse(a.checked_at));
       if(candidates.length){
         const next=candidates[0];
-        if(!data||next.asof>data.asof||next.asof===data.asof&&Date.parse(next.checked_at)>=Date.parse(data.checked_at)){changed=changed||!data||next.manifest_sha256!==data.manifest_sha256||next.schema!==data.schema;data=next;connectionError=false;}
+        if(!data||next.asof>data.asof||next.asof===data.asof&&Date.parse(next.checked_at)>=Date.parse(data.checked_at)){changed=changed||!data||next.manifest_sha256!==data.manifest_sha256||next.schema!==data.schema||next.release_policy!==data.release_policy||next.partial_method!==data.partial_method;data=next;connectionError=false;}
         else connectionError=true;
       }else connectionError=true;
       if(changed)reindex(data);
