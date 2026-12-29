@@ -123,6 +123,29 @@
     const r=el('div',undefined,'probline '+({ab:'down',seit:'side',auf:'up'})[k]);r.append(el('span',directions[k]),el('b',pct(f.p[k])));const bar=el('span',undefined,'probbar'),fill=el('i');fill.style.width=(100*f.p[k])+'%';bar.append(fill);r.append(bar);return r;
   }
   function metric(label,value){const d=el('div');d.append(el('small',label),el('strong',value));return d}
+  function networkCard(name,version,result,resultClass,note,kind){
+    const c=el('section',undefined,'network-card network-'+kind);
+    const top=el('div',undefined,'network-heading');
+    top.append(el('h3',name),el('span',version,'network-version'));
+    c.append(top,el('strong',result,'network-result '+(resultClass||'')));
+    if(note)c.append(el('p',note,'network-note'));
+    return c;
+  }
+  function networkSummary(tr,forecast,trade){
+    const row=el('div',undefined,'network-summary');
+    row.append(networkCard('Trendnetzwerk','5.4',tr.result,tr.cls,tr.note,'trend'),
+      networkCard('Prognosenetzwerk','4.4',forecast.result,forecast.cls,forecast.note,'forecast'),
+      networkCard('Handelsnetzwerk','6.1',trade.result,trade.cls,trade.note,'trade'));
+    return row;
+  }
+  function unavailableSummary(pending=false,trend=null,unknown=false){
+    const unavailable=unknown?'Nicht verfügbar':pending?'Ausstehend':'Nicht bewertbar';
+    const note=unknown?'Kein geladener Datensatz.':pending?'Noch kein Modell-Prüfstand.':'Erforderliche Daten fehlen.';
+    return networkSummary(
+      trend?{result:directions[trend],cls:dclass[trend],note:'Trend zum Prüfstand · 21 Handelstage'}:{result:unavailable,cls:'muted',note},
+      {result:unavailable,cls:'muted',note},
+      {result:unavailable,cls:'muted',note:'Keine Handelsfreigabe'});
+  }
   function renderDetail(){
     const i=item(selected),body=$('detailBody'),title=$('detailTitle'),sub=$('detailSub'),badge=$('detailTag');
     badge.hidden=false;badge.className='state-chip stale';
@@ -130,45 +153,69 @@
     if(!i){
       title.textContent=selected;sub.textContent=data?'Kein verfügbarer Modell-Datensatz · Stand '+day(data.asof):'Modelldaten werden geladen.';
       badge.textContent=catalog?'Nicht im Suchverzeichnis':data?.schema==='macrowatch-modell61-v2'?'Nicht im Datenstand':'Bewertung ausstehend';
-      body.replaceChildren(el('p',catalog?'Dieser Ticker ist im geladenen Aktienverzeichnis und Modellstand nicht vorhanden. Börsenkürzel und Verzeichnisdatum prüfen.':!data?'Noch kein überprüfter Datenstand geladen.':data.schema==='macrowatch-modell61-v1'?'Der gezeigte Datenstand enthält nur den historischen 70-Aktien-Test. Die erste Vollmarkt-Bewertung steht noch aus. Aus diesem Archiv lässt sich die Indexzugehörigkeit nicht ableiten.':'Dieser Ticker ist im geladenen Aktienuniversum nicht vorhanden. Prüfe das Börsenkürzel.','empty'));
+      body.replaceChildren(unavailableSummary(!catalog&&!data,null,Boolean(catalog||data)),el('p',catalog?'Dieser Ticker ist im geladenen Aktienverzeichnis und Modellstand nicht vorhanden. Börsenkürzel und Verzeichnisdatum prüfen.':!data?'Noch kein überprüfter Datenstand geladen.':data.schema==='macrowatch-modell61-v1'?'Der gezeigte Datenstand enthält nur den historischen 70-Aktien-Test. Die erste Vollmarkt-Bewertung steht noch aus. Aus diesem Archiv lässt sich die Indexzugehörigkeit nicht ableiten.':'Dieser Ticker ist im geladenen Aktienuniversum nicht vorhanden. Prüfe das Börsenkürzel.','empty'));
       return;
     }
     title.textContent=i.ticker;
     const groups=i.groups?.length?' · '+i.groups.join(' / '):'';
     if(i.pending){
       sub.textContent='Im Aktienverzeichnis erfasst'+groups;badge.textContent='Bewertung ausstehend';
-      body.replaceChildren(el('p','Die Aktie ist im aktuellen Suchverzeichnis, aber noch ohne veröffentlichten Modell-Prüfstand. Trend, Prognose und Handelsplan stehen aus.','empty'));
+      body.replaceChildren(unavailableSummary(true),el('p','Die Aktie ist im aktuellen Suchverzeichnis, aber noch ohne veröffentlichten Modell-Prüfstand. Trend, Prognose und Handelsplan stehen aus.','network-alert'));
       return;
     }
     if(i.missing){
       const d=i.detail;
       sub.textContent='Im Aktienuniversum erfasst · Prüfung vom '+day(data.asof)+groups;badge.textContent=d?.trend?'Trend bewertet · Prognose offen':'Daten fehlen';
-      const nodes=[];
-      if(d?.trend)nodes.push(el('h3','Trendnetzwerk: '+directions[d.trend],dclass[d.trend]));
-      if(Number.isInteger(d?.sessions))nodes.push(el('p','Überprüfte Kurshistorie: '+d.sessions+' Handelstage.'));
-      nodes.push(el('p',reasons[d?.reason]||'Die Aktie konnte mit den verfügbaren Pflichtdaten nicht vollständig bewertet werden.','empty'),el('p','Prognosen für 5 / 20 / 60 Handelstage und Handelsplan nicht freigegeben. Keine geschätzten Ersatzwerte.','muted'));
-      if(!currentAssessment())nodes.push(el('p','Historischer Prüfstand – keine aktuelle Handelsfreigabe.','muted'));
-      body.replaceChildren(...nodes);return;
+      const notice=el('div',undefined,'network-alert');
+      if(Number.isInteger(d?.sessions))notice.append(el('p','Überprüfte Kurshistorie: '+d.sessions+' Handelstage.'));
+      notice.append(el('p',reasons[d?.reason]||'Die Aktie konnte mit den verfügbaren Pflichtdaten nicht vollständig bewertet werden.'),
+        el('p','Prognosen für 5 / 20 / 60 Handelstage und Handelsplan nicht freigegeben. Keine geschätzten Ersatzwerte.','muted'));
+      if(!currentAssessment())notice.append(el('p','Historischer Prüfstand – keine aktuelle Handelsfreigabe.','muted'));
+      body.replaceChildren(unavailableSummary(false,d?.trend),notice);return;
     }
-    sub.textContent='Modellstand '+day(data.asof)+' · Trend: '+directions[i.trend]+groups;
+    sub.textContent='Modellstand '+day(data.asof)+groups;
     const runnable=live()&&data.selected.includes(i.ticker);
     const fresh=currentAssessment();
+    const f5=i.forecast['5'];
     badge.textContent=runnable?'Tagesidee':!fresh?'Historische Bewertung':i.handel?'Qualifiziert · nicht freigegeben':'Bewertet · Abwarten';
     badge.className='state-chip '+(runnable?'live':'stale');
+    const tradeNote=i.handel?(runnable?'Tagesidee · nur Simulation':!fresh?'Keine aktuelle Handelsfreigabe':!live()?'Marktabdeckung nicht ausreichend':'Nicht unter den freigegebenen fünf Tagesideen'):(i.grund||'Kein qualifizierter Handelsplan');
+    const summary=networkSummary(
+      {result:directions[i.trend],cls:dclass[i.trend],note:'Trend zum Modellstand · 21 Handelstage'},
+      {result:directions[f5.richtung],cls:dclass[f5.richtung],note:'5 Handelstage · '+pct(f5.p[f5.richtung])+' Klassenwahrsch.'},
+      {result:i.handel?'Long-Plan qualifiziert':'Abwarten',cls:i.handel?(runnable?'good':'muted'):'muted',note:tradeNote});
+    const forecasts=el('section',undefined,'network-details forecast-details');
+    forecasts.append(el('h3','Prognose nach Zeithorizont','network-detail-heading'));
     const g=el('div',undefined,'forecast-grid');
     for(const h of ['5','20','60']){
       const f=i.forecast[h],c=el('div',undefined,'forecast-cell');c.append(el('small',h+' Handelstage · bis '+day(f.ziel)),el('h3',directions[f.richtung],dclass[f.richtung]),...['ab','seit','auf'].map(k=>probability(f,k)));g.append(c);
     }
-    const p=el('div',undefined,'plan');
+    forecasts.append(g);
+    const p=el('section',undefined,'network-details trade-details');
+    p.append(el('h3','Handelsbewertung · Aktien und Optionen','network-detail-heading'));
     if(i.handel){
-      const a=i.handel;p.append(el('b',runnable?'Modell-Handelsplan · nur Simulation':'Berechneter Modell-Handelsplan · keine aktuelle Freigabe'),el('p','Einstiegssitzung '+day(a.termin)+' · spätestens bis '+day(a.spaetester_ausstieg), 'muted'));
-      const z=el('div',undefined,'plan-grid');z.append(metric('Einstieg',a.einstieg==='Open'?'Eröffnung':'Limit '+usd(a.limit)),metric('Stop-Abstand',usd(a.stoppabstand)),metric('Ziel-Abstand',usd(a.zielabstand)),metric('Gewinnwahrsch. (kalibriert)',pct(a.gewinnwahrscheinlichkeit)),metric('Füllwahrsch.',pct(a.fuellwahrscheinlichkeit)),metric('Erwarteter Nettoertrag',pct(a.netto_erwartung)));p.append(z,el('p','Stop und Ziel sind Abstände vom tatsächlichen Ausführungskurs.','explain'));
-      if(!runnable)p.append(el('p',!fresh?'Historischer Modellstand – nicht als neue Handelsidee verwenden.':!live()?'Marktabdeckung nicht ausreichend – keine Handelsfreigabe.':'Nicht unter den freigegebenen fünf Tagesideen.','explain'));
+      const a=i.handel;
+      const panel=el('div',undefined,'plan');
+      panel.append(el('b',runnable?'Modell-Handelsplan · nur Simulation':'Berechneter Modell-Handelsplan · keine aktuelle Freigabe'),
+        el('p','Einstiegssitzung '+day(a.termin)+' · spätestens bis '+day(a.spaetester_ausstieg),'muted'));
+      const z=el('div',undefined,'plan-grid');
+      z.append(metric('Einstieg',a.einstieg==='Open'?'Eröffnung':'Limit '+usd(a.limit)),metric('Stop-Abstand',usd(a.stoppabstand)),metric('Ziel-Abstand',usd(a.zielabstand)),metric('Gewinnwahrsch. (kalibriert)',pct(a.gewinnwahrscheinlichkeit)),metric('Füllwahrsch.',pct(a.fuellwahrscheinlichkeit)),metric('Erwarteter Nettoertrag',pct(a.netto_erwartung)));
+      panel.append(z,el('p','Stop und Ziel sind Abstände vom tatsächlichen Ausführungskurs.','explain'));
+      p.append(panel);
     }else{
-      p.append(el('b','Keine Handelsfreigabe'),el('p',i.grund||'Kein qualifizierter Handelsplan.','explain'));
-      if(!fresh)p.append(el('p','Historischer Modellstand – nicht als neue Handelsidee verwenden.','muted'));
+      p.append(el('p','Keine Handelsfreigabe','network-no-plan'),
+        el('p','Kein freigegebener Einstieg, Stop-Loss oder Ausstieg. Keine Gewinnwahrscheinlichkeit für einen konkreten Plan veröffentlicht.','muted'));
     }
-    body.replaceChildren(g,p);
+    const modes=el('div',undefined,'network-modes');
+    for(const label of ['Short','Seitwärts','Optionen']){
+      const m=el('div');m.append(el('small',label),el('strong','Nicht freigegeben','muted'));modes.append(m);
+    }
+    p.append(modes);
+    const children=[summary];
+    if(!fresh)children.push(el('p','Historischer Modellstand – nicht als neue Handelsidee verwenden.','network-alert'));
+    else if(!live())children.push(el('p','Marktabdeckung nicht ausreichend – keine Handelsfreigabe.','network-alert'));
+    children.push(forecasts,p);
+    body.replaceChildren(...children);
     document.querySelectorAll('.model-row').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.ticker===i.ticker)));
   }
   function choose(t,focus=false){
@@ -183,8 +230,8 @@
     $('pageInfo').textContent=(page+1)+' / '+pages;$('prevPage').disabled=page===0;$('nextPage').disabled=page>=pages-1;
     ordered.slice(page*pageSize,(page+1)*pageSize).forEach(i=>{
       const r=el('tr'),f=i.forecast?.[h],td=el('td'),b=el('button',i.ticker);b.type='button';b.onclick=()=>choose(i.ticker,true);td.append(b);r.append(td);
-      const vals=i.pending?['–','–','–','Bewertung ausstehend']:i.missing?[directions[i.detail?.trend]||'–','–','–',i.detail?.trend?'Trend bewertet':'Daten fehlen']:[directions[i.trend],directions[f.richtung],pct(f.p[f.richtung]),live()&&data.selected.includes(i.ticker)?'Tagesidee':i.handel?'Qualifiziert (keine Freigabe)':'Abwarten'];
-      vals.forEach((v,j)=>{const t=el('td',v,j===0?dclass[i.trend]:j===1?dclass[f?.richtung]:'');t.dataset.label=cols[j+1];r.append(t)});tbody.append(r);
+      const vals=i.pending?['–','–','–','Bewertung ausstehend']:i.missing?[directions[i.detail?.trend]||'–','–','–','Nicht bewertbar']:[directions[i.trend],directions[f.richtung],pct(f.p[f.richtung]),live()&&data.selected.includes(i.ticker)?'Tagesidee':i.handel?'Qualifiziert (keine Freigabe)':'Abwarten'];
+      vals.forEach((v,j)=>{const t=el('td',v,j===0?dclass[i.trend||i.detail?.trend]:j===1?dclass[f?.richtung]:'');t.dataset.label=cols[j+1];r.append(t)});tbody.append(r);
     });table.append(tbody);s.append(table);$('allRows').replaceChildren(s);
   }
   $('horizon').onchange=allRows;$('prevPage').onclick=()=>{page=Math.max(0,page-1);allRows()};$('nextPage').onclick=()=>{page++;allRows()};

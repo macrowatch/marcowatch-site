@@ -69,6 +69,38 @@ base["Ziel-Abstand"]=["Target distance", "Distancia al objetivo", "مسافة ا
 base["Füllwahrsch."]=["Fill probability", "Probabilidad de ejecución", "احتمال التنفيذ", "Вероятность исполнения"];
 base["Erwarteter Nettoertrag"]=["Expected net return", "Rentabilidad neta esperada", "العائد الصافي المتوقع", "Ожидаемая чистая доходность"];
 base["Abwarten"]=["Wait", "Esperar", "انتظار", "Ожидать"];
+// Detailed three-network assessment labels.
+base["Kein geladener Datensatz."]=["No loaded record.","No hay registro cargado.","لا يوجد سجل محمل.","Нет загруженной записи."];
+base["Nicht verfügbar"]=["Unavailable","No disponible","غير متاح","Недоступно"];
+base["Trendnetzwerk"]=["Trend network", "Red de tendencia", "شبكة الاتجاه", "Трендовая сеть"];
+base["Prognosenetzwerk"]=["Forecast network", "Red de previsión", "شبكة التوقعات", "Прогнозная сеть"];
+base["Handelsnetzwerk"]=["Trading network", "Red de trading", "شبكة التداول", "Торговая сеть"];
+base["Wähle eine Aktie, um Trend, Prognose und Handelsbewertung zu sehen."]=["Select a stock to see the trend, forecast and trading assessment.", "Selecciona una acción para ver la tendencia, la previsión y la evaluación de trading.", "اختر سهماً لعرض الاتجاه والتوقع وتقييم التداول.", "Выберите акцию для просмотра тренда, прогноза и торговой оценки."];
+base["Trend zum Modellstand · 21 Handelstage"]=["Trend at model date · 21 trading days", "Tendencia en la fecha del modelo · 21 sesiones", "الاتجاه في تاريخ النموذج · 21 يوم تداول", "Тренд на дату модели · 21 торговый день"];
+base["Trend zum Prüfstand · 21 Handelstage"]=["Trend at check date · 21 trading days", "Tendencia en la fecha de evaluación · 21 sesiones", "الاتجاه في تاريخ التقييم · 21 يوم تداول", "Тренд на дату проверки · 21 торговый день"];
+base["Long-Plan qualifiziert"]=["Long plan qualifies", "Plan largo cualificado", "خطة شراء مؤهلة", "Условия для лонга выполнены"];
+base["Tagesidee · nur Simulation"]=["Daily idea · simulation only", "Idea diaria · solo simulación", "فكرة يومية · محاكاة فقط", "Идея дня · только симуляция"];
+base["Nicht unter den freigegebenen fünf Tagesideen"]=["Not among the five approved daily ideas", "No está entre las cinco ideas diarias aprobadas", "ليست ضمن الأفكار اليومية الخمس المعتمدة", "Не входит в пять одобренных идей дня"];
+base["Marktabdeckung nicht ausreichend"]=["Insufficient market coverage", "Cobertura de mercado insuficiente", "تغطية السوق غير كافية", "Недостаточный охват рынка"];
+base["Prognose nach Zeithorizont"]=["Forecast by time horizon", "Previsión por horizonte temporal", "التوقع حسب الأفق الزمني", "Прогноз по горизонту"];
+base["Handelsbewertung · Aktien und Optionen"]=["Trading assessment · stocks and options", "Evaluación de trading · acciones y opciones", "تقييم التداول · الأسهم والخيارات", "Торговая оценка · акции и опционы"];
+base["Nicht bewertbar"]=["Cannot evaluate", "No evaluable", "غير قابل للتقييم", "Оценка невозможна"];
+base["Ausstehend"]=["Pending", "Pendiente", "قيد الانتظار", "Ожидается"];
+base["Erforderliche Daten fehlen."]=["Required data missing.", "Faltan datos necesarios.", "البيانات المطلوبة مفقودة.", "Отсутствуют необходимые данные."];
+base["Noch kein Modell-Prüfstand."]=["No model assessment yet.", "Aún no hay evaluación del modelo.", "لا يوجد تقييم للنموذج بعد.", "Оценка модели ещё не выполнена."];
+base["Nicht freigegeben"]=["Not approved", "No autorizado", "غير معتمد", "Не одобрено"];
+base["Kein freigegebener Einstieg, Stop-Loss oder Ausstieg. Keine Gewinnwahrscheinlichkeit für einen konkreten Plan veröffentlicht."]=["No approved entry, stop-loss or exit. No win probability published for a specific plan.", "Sin entrada, stop-loss o salida aprobados. No hay probabilidad de ganancia publicada para un plan concreto.", "لا يوجد دخول أو وقف خسارة أو خروج معتمد. لم يُنشر احتمال ربح لخطة محددة.", "Нет одобренного входа, стоп-лосса или выхода. Вероятность выигрыша конкретного плана не опубликована."];
+base["Berechneter Modell-Handelsplan · keine aktuelle Freigabe"]=["Calculated model trading plan · no current approval", "Plan de trading calculado · sin autorización vigente", "خطة تداول محسوبة · لا موافقة حالية", "Рассчитанный план модели · нет текущего разрешения"];
+base["Modell-Handelsplan · nur Simulation"]=["Model trading plan · simulation only", "Plan de trading del modelo · solo simulación", "خطة تداول النموذج · محاكاة فقط", "Торговый план модели · только симуляция"];
+base["Kein qualifizierter Handelsplan"]=["No qualified trading plan", "Sin plan de trading cualificado", "لا توجد خطة تداول مؤهلة", "Нет подходящего торгового плана"];
+base["Historischer Modellstand – nicht als neue Handelsidee verwenden."]=["Historical model results – not a new trading idea.", "Resultados históricos: no son una nueva idea de trading.", "نتائج تاريخية – ليست فكرة تداول جديدة.", "Исторические результаты — не новая торговая идея."];
+base["Überprüfte Kurshistorie:"]=["Verified price history:", "Historial de precios verificado:", "سجل الأسعار المتحقق منه:", "Проверенная ценовая история:"];
+base["Erforderliche aktuelle Finanzberichte fehlen oder sind nicht nutzbar."]=["Required current financial reports are missing or unusable.", "Faltan informes financieros actuales o no son utilizables.", "التقارير المالية الحالية المطلوبة مفقودة أو غير قابلة للاستخدام.", "Актуальные финансовые отчёты отсутствуют или непригодны."];
+base["Zu kurze Kurshistorie für das vollständige Modell (333 Handelstage erforderlich)."]=["Price history too short for the full model (333 trading days required).", "Historial de precios demasiado corto para el modelo completo (se requieren 333 sesiones).", "سجل الأسعار قصير جداً للنموذج الكامل (يلزم 333 يوم تداول).", "Слишком короткая ценовая история для полной модели (требуется 333 торговых дня)."];
+base["Prognosen für 5 / 20 / 60 Handelstage und Handelsplan nicht freigegeben. Keine geschätzten Ersatzwerte."]=["Forecasts for 5 / 20 / 60 trading days and trading plan not available. No estimated substitutes.", "Previsiones de 5 / 20 / 60 sesiones y plan de trading no disponibles. Sin valores de sustitución estimados.", "توقعات 5 / 20 / 60 يوم تداول وخطة التداول غير متاحة. لا توجد قيم بديلة تقديرية.", "Прогнозы на 5 / 20 / 60 торговых дней и торговый план недоступны. Нет оценочных замен."];
+base["Stop und Ziel sind Abstände vom tatsächlichen Ausführungskurs."]=["Stop and target are distances from the actual execution price.", "El stop y el objetivo son distancias desde el precio real de ejecución.", "الوقف والهدف مسافتان من سعر التنفيذ الفعلي.", "Стоп и цель — расстояния от фактической цены исполнения."];
+base["Gewinnwahrsch. (kalibriert)"]=["Win probability (calibrated)", "Probabilidad de ganancia (calibrada)", "احتمال الربح (معاير)", "Вероятность выигрыша (калиброванная)"];
+base["Optionen"]=["Options", "Opciones", "الخيارات", "Опционы"];
 let lang='en';const codes=['de','en','es','ar','ru'];const src=new WeakMap(),out=new WeakMap(),asrc=new WeakMap(),aout=new WeakMap();
 function tr(s){if(lang==='de')return s;let entries=Object.keys(base).sort((a,b)=>b.length-a.length);for(const k of entries)if(s.indexOf(k)>=0)s=s.split(k).join(base[k][codes.indexOf(lang)-1]);return s;}
 function node(n){if(n.parentElement&&/^(SCRIPT|STYLE|NOSCRIPT)$/i.test(n.parentElement.tagName))return;let v=n.nodeValue;if(!v||!v.trim())return;let b=out.get(n)===v?src.get(n):v;src.set(n,b);let t=tr(b);if(t!==v)n.nodeValue=t;out.set(n,t);}

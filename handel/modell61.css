@@ -33,3 +33,26 @@
 @media(max-width:350px){.metric strong{font-size:17px}.metrics small{font-size:11px}.signal-card{padding:10px}.signal-card strong{font-size:14px}}
 
 @media(max-width:620px){.metrics{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+
+/* Separate, equally visible outcomes of the three networks. */
+.network-summary{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:0 0 16px}
+.network-card{min-width:0;background:var(--metric);border:1px solid var(--line);border-radius:13px;padding:15px 16px;display:flex;flex-direction:column;gap:8px;overflow-wrap:anywhere}
+.network-heading{display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap}
+.network-heading h3{margin:0;color:var(--text);font-size:14px;font-weight:650;line-height:1.35}
+.network-version{color:var(--muted);font-size:12px;white-space:nowrap;font-variant-numeric:tabular-nums}
+.network-result{font-size:clamp(17px,2.1vw,24px);font-weight:750;line-height:1.25}
+.network-note{font-size:13px;color:var(--muted);margin:0;line-height:1.45}
+.network-alert{font-size:13px;line-height:1.5;padding:11px 14px;border:1px solid var(--line);border-radius:10px;background:var(--metric);color:var(--warn);margin:0 0 16px}
+.network-alert p{margin:0 0 5px}.network-alert p:last-child{margin-bottom:0}
+.network-details{border-top:1px solid var(--line);padding-top:16px;margin-top:18px}
+.network-detail-heading{font-size:15px;font-weight:700;color:var(--text);margin:0 0 10px}
+.forecast-details .forecast-grid{margin:0}
+.trade-details .plan{margin:0 0 12px}.trade-details .explain{margin-bottom:0}
+.trade-details .network-no-plan{font-weight:650;margin:0 0 5px}
+.trade-details>p.muted{font-size:13px;margin:0 0 12px;line-height:1.5}
+.network-modes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:12px}
+.network-modes>div{border:1px solid var(--line);border-radius:9px;padding:9px 11px;min-width:0;overflow-wrap:anywhere}
+.network-modes small,.network-modes strong{display:block;font-size:12px;line-height:1.4}.network-modes strong{font-weight:600;margin-top:3px}
+@media(max-width:800px){.network-summary{grid-template-columns:1fr;gap:8px}.network-card{padding:10px 12px;gap:4px}.network-result{font-size:20px}.network-note{font-size:12px}.network-modes{gap:6px}.network-modes>div{padding:8px}}
+@media(max-width:390px){.network-modes{grid-template-columns:1fr}}
