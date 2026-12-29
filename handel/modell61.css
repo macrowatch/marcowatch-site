@@ -119,3 +119,6 @@
 .idea-kpis .level-entry{border-color:#36bac9}.idea-kpis .level-stop{border-color:#e67683}.idea-kpis .level-target{border-color:#65cf8d}
 .option-tile{grid-column:span 2}.option-tile h3{margin:0}
 @media(max-width:540px){.option-tile{grid-column:span 1}}
+/* Override legacy global SVG outline styling only inside financial charts. */
+.mw-chart svg .chart-tick,.mw-chart svg .projection-zone,.mw-chart svg .chart-band{stroke:none;stroke-width:0}
+.mw-chart svg .chart-tick{font-weight:500;paint-order:normal}

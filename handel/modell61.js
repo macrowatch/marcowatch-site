@@ -193,7 +193,7 @@
     const top=el('div',undefined,'idea-tile-top'),left=el('div'),b=el('button',i.ticker);b.type='button';b.onclick=()=>choose(i.ticker,true);
     const isDaily=live()&&data.selected.includes(i.ticker);
     left.append(b,el('small',isDaily?'Tagesidee · Simulation':currentAssessment()?'Qualifiziert · nicht freigegeben':'Historischer Handelsplan'));
-    top.append(left,el('span',pct(i.handel.gewinnwahrscheinlichkeit)+' Gewinnwahrsch.'));tile.append(top);
+    top.append(left,el('span',pct(i.handel.gewinnwahrscheinlichkeit)+' Modellschätzung'));tile.append(top);
     const chart=data.charts?.stocks?.[i.ticker];
     if(chart&&globalThis.MWChart){
       tile.append(globalThis.MWChart.stock(chart,i.handel,'5',true,i.ticker),chartLevelCards(chart,i.handel,true));
@@ -231,7 +231,7 @@
     let rows=all.filter(i=>(filter!=='daily'||today.includes(i.ticker))&&(!query||normalizeTicker(i.ticker).includes(query)));
     rows.sort((a,b)=>(selectedOrder.get(a.ticker)??100)-(selectedOrder.get(b.ticker)??100)||b.handel.gewinnwahrscheinlichkeit-a.handel.gewinnwahrscheinlichkeit||a.ticker.localeCompare(b.ticker));
     const n=rows.length,pages=Math.max(1,Math.ceil(n/ideaPageSize));ideaPage=Math.min(ideaPage,pages-1);
-    $('ideaSummary').textContent=data?n+' Handelspläne · '+rows.filter(i=>data.charts?.stocks?.[i.ticker]).length+' Charts · '+day(data.asof)+' · Durchgezogen: Historie · gestrichelt: Szenario · gefärbte Linien: Handelsmarken.'+(live()?' · Nur die fünf Tagesideen sind zur Simulation freigegeben.':' · Keine aktuelle Handelsfreigabe.'): 'Modellstand wird geladen.';
+    $('ideaSummary').textContent=data?n+' Handelspläne · '+rows.filter(i=>data.charts?.stocks?.[i.ticker]).length+' Charts · '+day(data.asof)+' · Durchgezogen: Historie · gestrichelt: Szenario · gefärbte Linien: Handelsmarken. Gewinnwahrscheinlichkeiten sind Modellschätzungen, auch 100 % ist keine Garantie.'+(live()?' · Nur die fünf Tagesideen sind zur Simulation freigegeben.':' · Keine aktuelle Handelsfreigabe.'): 'Modellstand wird geladen.';
     $('ideaPage').textContent=(ideaPage+1)+' / '+pages;$('ideaPrev').disabled=ideaPage===0;$('ideaNext').disabled=ideaPage>=pages-1;
     node.replaceChildren(...(n?rows.slice(ideaPage*ideaPageSize,(ideaPage+1)*ideaPageSize).map(ideaTile):[el('p','Keine passenden Handelsideen.','empty')]));
   }
