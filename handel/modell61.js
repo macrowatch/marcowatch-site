@@ -169,7 +169,7 @@
       'Keine gültige aktuelle Handelsfreigabe. '+(a.status==='blocked'?'Für den '+day(a.attempt_date)+' war keine vollständige neue Bewertung verfügbar. ':'')+'Letzter geprüfter Modellstand: '+day(a.asof)+'.';
     if(connectionError)$('statusText').textContent+=' Datenabruf momentan gestört.';
     $('checkedAt').textContent='Letzte Prüfung: '+time(a.checked_at)+' (Berlin)';
-    $('deadline').textContent=a.entry_deadline?(ok?'Gültig bis US-Eröffnung: ':'Abgelaufen / gültig gewesen bis: ')+time(a.entry_deadline)+' (Berlin)':'Archiv · keine aktuelle Gültigkeit';
+    $('deadline').textContent=a.entry_deadline?(currentAssessment()?'Signal-Zeitfenster bis (keine Freigabe): ':'Signal-Zeitfenster endete: ')+time(a.entry_deadline)+' (Berlin)':'Archiv · keine aktuelle Gültigkeit';
     $('checked').textContent=a.schema==='macrowatch-modell61-v2'?a.checked:(catalog?Object.keys(catalog.symbols).length:a.checked);
     $('evaluated').textContent=a.items.length;
     $('marketCoverage').textContent=a.universe?Object.entries(a.universe.markets).map(([k,v])=>k+': '+v.evaluated+' / '+v.members).join(' · ')+' · '+a.universe.unavailable+' nicht vollständig bewertet. Indexnähe: SPY-/IWM-Bestände; Überschneidungen einmal gezählt.':'Historischer 70-Aktien-Test; Vollmarkt-Screening eingerichtet, erster aktueller Lauf steht aus.';
@@ -232,11 +232,12 @@
     const top=el('div',undefined,'idea-tile-top'),left=el('div'),b=el('button',i.ticker);b.type='button';b.onclick=()=>choose(i.ticker,true);
     const isDaily=live()&&data.selected.includes(i.ticker);
     left.append(b,el('small',isDaily?'Tagesidee · Simulation':'Altmodell · Risiko gesperrt'));
-    top.append(left,el('span',pct(i.handel.gewinnwahrscheinlichkeit)+' Modellschätzung'));tile.append(top);
+    top.append(left,el('span','CRV '+crvText(oldCRV(i.handel)),'bad'));tile.append(top);
     const chart=data.charts?.stocks?.[i.ticker];
     if(chart&&globalThis.MWChart){
       tile.append(globalThis.MWChart.stock(chart,i.handel,'5',true,i.ticker),chartLevelCards(chart,i.handel,true));
-      const p=globalThis.MWChart.levels(i.handel,chart.history.at(-1)[1])[1];
+      const marks=globalThis.MWChart.levels(i.handel,chart.history.at(-1)[1]),p=marks[1],entry=marks[0].value;
+      if(entry>0)tile.append(el('p','Ziel +'+pct(i.handel.zielabstand/entry)+' · Stop −'+pct(i.handel.stoppabstand/entry)+' (vor Kosten)','mini-note'));
       tile.append(el('p',p.value<=0?'Kein positiver Stop am Referenzeinstieg.':i.handel.einstieg==='Open'?'* Eröffnungsreferenz; Marken vorläufig.':'Marken bezogen auf Limitkurs.','mini-note'));
     }else tile.append(el('p','Keine verifizierten Chartdaten. Handelsplan öffnen.','empty'));
     const action=el('button','Chart und Handelsplan öffnen','text-btn');action.type='button';action.onclick=()=>choose(i.ticker,true);tile.append(action);return tile;
@@ -270,7 +271,7 @@
     let rows=all.filter(i=>(filter!=='daily'||today.includes(i.ticker))&&(!query||normalizeTicker(i.ticker).includes(query)));
     rows.sort((a,b)=>(selectedOrder.get(a.ticker)??100)-(selectedOrder.get(b.ticker)??100)||b.handel.gewinnwahrscheinlichkeit-a.handel.gewinnwahrscheinlichkeit||a.ticker.localeCompare(b.ticker));
     const n=rows.length,pages=Math.max(1,Math.ceil(n/ideaPageSize));ideaPage=Math.min(ideaPage,pages-1);
-    $('ideaSummary').textContent=data?n+' gesperrte Altpläne · '+rows.filter(i=>data.charts?.stocks?.[i.ticker]).length+' Charts · '+day(data.asof)+' · Durchgezogen: Historie · gestrichelt: Szenario · gefärbte Linien: Handelsmarken. Gewinnwahrscheinlichkeiten sind Modellschätzungen, auch 100 % ist keine Garantie.'+(live()?' · Nur die fünf Tagesideen sind zur Simulation freigegeben.':' · Keine aktuelle Handelsfreigabe.'): 'Modellstand wird geladen.';
+    $('ideaSummary').textContent=data?n+' gesperrte Altpläne · '+rows.filter(i=>data.charts?.stocks?.[i.ticker]).length+' Charts · '+day(data.asof)+' · Durchgezogen: Historie · gestrichelt: Szenario · gefärbte Linien: Handelsmarken. Alte Modellwahrscheinlichkeiten sind nicht validiert; 100 % ist keine Garantie.'+(live()?' · Nur die fünf Tagesideen sind zur Simulation freigegeben.':' · Keine aktuelle Handelsfreigabe.'): 'Modellstand wird geladen.';
     $('ideaPage').textContent=(ideaPage+1)+' / '+pages;$('ideaPrev').disabled=ideaPage===0;$('ideaNext').disabled=ideaPage>=pages-1;
     node.replaceChildren(...(n?rows.slice(ideaPage*ideaPageSize,(ideaPage+1)*ideaPageSize).map(ideaTile):[el('p',data?.risk_policy?'Keine freigegebenen Handelsideen. Einzelne Forschungsbewertungen sind über die Tickersuche erreichbar.':'Keine passenden Handelsideen.','empty')]));
   }
@@ -322,7 +323,7 @@
       panel.append(el('b',research?'Forschungsplan · keine Handelsfreigabe':runnable?'Modell-Handelsplan · nur Simulation':'Berechneter Modell-Handelsplan · keine aktuelle Freigabe'),
         el('p','Einstiegssitzung '+day(a.termin)+' · spätestens bis '+day(a.spaetester_ausstieg),'muted'));
       const z=el('div',undefined,'plan-grid');
-      z.append(metric('Einstieg',a.einstieg==='Open'?'Eröffnung':'Limit '+usd(a.limit)),metric('Stop-Abstand',usd(a.stoppabstand)),metric('Ziel-Abstand',usd(a.zielabstand)),metric('Gewinnwahrsch. (kalibriert)',pct(a.gewinnwahrscheinlichkeit)),metric('Füllwahrsch.',pct(a.fuellwahrscheinlichkeit)),metric('Erwarteter Nettoertrag',pct(a.netto_erwartung)));
+      z.append(metric('Einstieg',a.einstieg==='Open'?'Eröffnung':'Limit '+usd(a.limit)),metric('Stop-Abstand',usd(a.stoppabstand)),metric('Ziel-Abstand',usd(a.zielabstand)),metric('Alte Modellschätzung (nicht validiert)',pct(a.gewinnwahrscheinlichkeit)),metric('Füllwahrsch.',pct(a.fuellwahrscheinlichkeit)),metric('Erwarteter Nettoertrag',pct(a.netto_erwartung)));
       panel.append(z,el('p','Stop und Ziel sind Abstände vom tatsächlichen Ausführungskurs.','explain'));
       p.append(panel);
     }else{
