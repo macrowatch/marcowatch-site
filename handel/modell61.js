@@ -10,6 +10,7 @@
   const time=d=>d?new Date(d).toLocaleString('de-DE',{timeZone:'Europe/Berlin',dateStyle:'short',timeStyle:'short'})+' Uhr':'–';
   let data=null,selected=null,loading=false,connectionError=false,page=0;
   let directory=new Map(),ordered=[],pendingQuery=null,catalog=null; const pageSize=100;
+  let ideaPage=0,chartHorizon="20";const ideaPageSize=12;
   // Match the ingestion alias rules, and accept the exchange prefixes used
   // by common quote sites. Never confuse two distinct listed share classes.
   function normalizeTicker(value){
@@ -52,6 +53,29 @@
   function validPlan(t,asof){
     return t&&['Open','Limit'].includes(t.einstieg)&&(t.einstieg==='Open'?t.limit===null:validNumber(t.limit,0,Infinity))&&validNumber(t.gewinnwahrscheinlichkeit,.6,1)&&validNumber(t.fuellwahrscheinlichkeit,.25,1)&&validNumber(t.netto_erwartung,.002,Infinity)&&validNumber(t.stoppabstand,0,Infinity)&&validNumber(t.zielabstand,0,Infinity)&&dateOK(t.termin)&&t.termin>asof&&dateOK(t.spaetester_ausstieg)&&t.spaetester_ausstieg>=t.termin;
   }
+  function validCharts(c,a,m){
+    if(!c||Object.keys(c).length!==6||c.method!=='empirical-classes-v1'||!['model-input','refetched-signal-match'].includes(c.source)||!dateOK(c.reference_asof)||c.reference_asof>a.asof||c.source==='model-input'&&c.reference_asof!==a.asof||!c.stocks||!c.reference_counts||Object.keys(c.reference_counts).length!==3)return false;
+    if(!['5','20','60'].every(h=>{const x=c.reference_counts[h];return x&&Object.keys(x).length===3&&['ab','seit','auf'].every(k=>Number.isInteger(x[k])&&x[k]>=100&&x[k]<=1000000)}))return false;
+    const o=c.options;if(!o||Object.keys(o).length!==2||!['not_validated','research'].includes(o.status)||!Array.isArray(o.ideas)||o.ideas.length>1000)return false;
+    if(o.status==='not_validated'&&o.ideas.length||o.status==='research'&&!o.ideas.length)return false;
+    const ids=new Set();
+    for(const v of o.ideas){
+      if(!v||Object.keys(v).length!==8||typeof v.id!=='string'||!/^[A-Za-z0-9._-]{1,80}$/.test(v.id)||ids.has(v.id)||!m.has(v.ticker)||typeof v.strategy!=='string'||!v.strategy.length||v.strategy.length>80||v.quote_asof!==a.asof||!dateOK(v.expiry)||v.expiry<=a.asof)return false;ids.add(v.id);
+      if(!Array.isArray(v.history)||v.history.length<2||v.history.length>61)return false;let d='';
+      for(const p of v.history){if(!Array.isArray(p)||p.length!==2||!dateOK(p[0])||p[0]<=d||p[0]>a.asof||!validNumber(p[1],-1e9,1e9))return false;d=p[0]}
+      if(d!==a.asof||!v.projection||!Object.keys(v.projection).length||!Object.entries(v.projection).every(([h,p])=>['5','20','60'].includes(h)&&p&&Object.keys(p).length===4&&dateOK(p.date)&&p.date>a.asof&&p.date<=v.expiry&&['low','mid','high'].every(k=>validNumber(p[k],-1e9,1e9))&&p.low<=p.mid&&p.mid<=p.high))return false;
+      const p=v.plan;if(!p||Object.keys(p).length!==5||!dateOK(p.entry_date)||!dateOK(p.exit_date)||p.entry_date<=a.asof||p.exit_date<p.entry_date||p.exit_date>v.expiry||!['entry','stop','target'].every(k=>validNumber(p[k],-1e9,1e9))||!(p.stop<p.entry&&p.entry<p.target))return false;
+    }
+    const qualified=[...m.values()].filter(i=>i.handel);if(Object.keys(c.stocks).length!==qualified.length)return false;
+    for(const i of qualified){
+      if(!Object.hasOwn(c.stocks,i.ticker))return false;
+      const x=c.stocks[i.ticker];if(x===null)continue;
+      if(!x||Object.keys(x).length!==2||!Array.isArray(x.history)||x.history.length!==61||!x.projection||Object.keys(x.projection).length!==3)return false;
+      let d='';for(const p of x.history){if(!Array.isArray(p)||p.length!==2||!dateOK(p[0])||p[0]<=d||p[0]>a.asof||!validNumber(p[1],1e-12,1e12))return false;d=p[0]}
+      if(d!==a.asof||!['5','20','60'].every(h=>{const p=x.projection[h];return p&&Object.keys(p).length===4&&p.date===i.forecast[h].ziel&&['low','mid','high'].every(k=>validNumber(p[k],1e-12,1e12))&&p.low<=p.mid&&p.mid<=p.high}))return false;
+    }
+    return true;
+  }
   function valid(a){
     const full=a?.schema==='macrowatch-modell61-v2';
     if((!full&&a?.schema!=='macrowatch-modell61-v1')||!['live','archive','blocked','partial'].includes(a.status)||!dateOK(a.asof)||!dateOK(a.attempt_date)||!Number.isFinite(Date.parse(a.checked_at))||!Array.isArray(a.items)||!Array.isArray(a.selected)||!Array.isArray(a.observation))return false;
@@ -89,6 +113,7 @@
       m.set(i.ticker,i);
     }
     if(full){for(const t of a.missing){const k=normalizeTicker(t);if(!tickerOK(t)||canonical.has(k))return false;canonical.add(k);}if(canonical.size!==a.checked)return false;}
+    if(a.charts!==undefined&&(!full||!validCharts(a.charts,a,m)))return false;
     const count=a.items.filter(i=>i.status==='Modellidee').length;
     return a.qualified===count&&a.selected.length===Math.min(5,count)&&a.observation.length===Math.min(5,a.items.length-count)&&new Set(a.selected).size===a.selected.length&&new Set(a.observation).size===a.observation.length&&a.selected.every(t=>m.get(t)?.status==='Modellidee')&&a.observation.every(t=>m.get(t)?.status==='Abwarten');
   }
@@ -137,6 +162,81 @@
     $('watches').replaceChildren(...(data.observation.length?data.observation.map(t=>row(t,false)):[el('p','Keine weiteren Beobachtungswerte.','empty')]));
     // Datalist is rebuilt only on a new verified snapshot (not per keystroke).
   }
+  function chartLevelCards(chart,plan,mini=false){
+    const c=el('div',undefined,mini?'idea-kpis':'chart-levels');
+    const levels=globalThis.MWChart.levels(plan,chart.history.at(-1)[1]);
+    for(const v of levels){
+      const d=el('div',undefined,'level-'+v.key),label=mini?({entry:plan.einstieg==='Limit'?'Limit':'Eröffnung*',stop:'Stop-Loss',target:'Kursziel'})[v.key]:v.name;
+      d.append(el('small',label),el('strong',v.value>0?globalThis.MWChart.price(v.value)+' USD':'Nicht positiv'));c.append(d);
+    }
+    return c;
+  }
+  function chartPanel(i){
+    const chart=data.charts?.stocks?.[i.ticker],panel=el('section',undefined,'chart-panel');
+    if(!chart||!globalThis.MWChart){panel.append(el('h3','Kurschart und Modellprojektion'),el('p','Keine verifizierten Chartdaten für diesen Modellstand. Der Handelsplan bleibt separat sichtbar.','muted'));return panel}
+    const header=el('div',undefined,'chart-heading'),switcher=el('div',undefined,'chart-switch');
+    header.append(el('h3','Kurschart und Modellprojektion'));
+    for(const h of ['5','20','60']){const b=el('button',h+' T');b.type='button';b.setAttribute('aria-label',h+' Handelstage');b.setAttribute('aria-pressed',String(chartHorizon===h));b.onclick=()=>{chartHorizon=h;renderDetail()};switcher.append(b)}
+    header.append(switcher);panel.append(header);
+    panel.append(globalThis.MWChart.stock(chart,i.handel,chartHorizon,false,i.ticker),chartLevelCards(chart,i.handel));
+    const a=chart.projection[chartHorizon];
+    panel.append(el('p','Modellprojektion bis '+day(a.date)+': '+globalThis.MWChart.price(a.mid)+' USD · Szenarioband '+globalThis.MWChart.price(a.low)+' – '+globalThis.MWChart.price(a.high)+' USD.','chart-explain'));
+    panel.append(el('p','Einstiegssitzung '+day(i.handel.termin)+' · spätestens bis '+day(i.handel.spaetester_ausstieg)+'. Horizont und Ausstiegstermin können sich unterscheiden.','chart-explain'));
+    if(i.handel.einstieg==='Open')panel.append(el('p','Eröffnungskurs noch unbekannt: Linien für Einstieg, Stop und Ziel sind vorläufig auf den letzten Schlusskurs bezogen.','chart-warning'));
+    else panel.append(el('p','Stop und Ziel sind auf den Limitkurs bezogen. Bei einem anderen Ausführungskurs verschieben sie sich um denselben Abstand.','chart-explain'));
+    if(globalThis.MWChart.levels(i.handel,chart.history.at(-1)[1])[1].value<=0)panel.append(el('p','Nicht sinnvoller Stop-Loss am Referenzeinstieg: kein positiver Stop-Kurs ableitbar. Die Stop-Linie wird nicht eingezeichnet.','chart-warning'));
+    panel.append(el('p','Statistisches Szenario aus Klassenwahrscheinlichkeiten und historischen, volatilitätsnormierten Renditen. Zwischen Zielterminen verbindet die Linie nur Stützpunkte; keine tägliche Kursvorhersage. Das Band ist keine validierte Prognoseabdeckung. Historische Schlusskurse sind unadjustierte USD-Kurse.','chart-explain'));
+    return panel;
+  }
+  function ideaTile(i){
+    const tile=el('article',undefined,'idea-tile'+(i.ticker===selected?' is-selected':''));tile.dataset.ticker=i.ticker;
+    const top=el('div',undefined,'idea-tile-top'),left=el('div'),b=el('button',i.ticker);b.type='button';b.onclick=()=>choose(i.ticker,true);
+    const isDaily=live()&&data.selected.includes(i.ticker);
+    left.append(b,el('small',isDaily?'Tagesidee · Simulation':currentAssessment()?'Qualifiziert · nicht freigegeben':'Historischer Handelsplan'));
+    top.append(left,el('span',pct(i.handel.gewinnwahrscheinlichkeit)+' Gewinnwahrsch.'));tile.append(top);
+    const chart=data.charts?.stocks?.[i.ticker];
+    if(chart&&globalThis.MWChart){
+      tile.append(globalThis.MWChart.stock(chart,i.handel,'5',true,i.ticker),chartLevelCards(chart,i.handel,true));
+      const p=globalThis.MWChart.levels(i.handel,chart.history.at(-1)[1])[1];
+      tile.append(el('p',p.value<=0?'Kein positiver Stop am Referenzeinstieg.':i.handel.einstieg==='Open'?'* Eröffnungsreferenz; Marken vorläufig.':'Marken bezogen auf Limitkurs.','mini-note'));
+    }else tile.append(el('p','Keine verifizierten Chartdaten. Handelsplan öffnen.','empty'));
+    const action=el('button','Chart und Handelsplan öffnen','text-btn');action.type='button';action.onclick=()=>choose(i.ticker,true);tile.append(action);return tile;
+  }
+  function renderGallery(){
+    const node=$('ideaGallery'),filter=$('ideaFilter').value||'all',query=normalizeTicker($('ideaSearch').value||'');
+    const all=data?.items?.filter(i=>i.handel)||[],today=data?.selected||[];
+    $('ideaCount').textContent=all.length?all.length+' qualifiziert':'–';
+    if(filter==='options'){
+      const options=(data?.charts?.options?.ideas||[]).filter(o=>!query||normalizeTicker(o.ticker).includes(query));
+      $('ideaSummary').textContent='Optionsideen · eigener Optionswert und eigene Handelsmarken · '+options.length+' Forschungspläne';
+      if(!options.length){
+        node.replaceChildren(el('p','Keine freigegebenen Optionsideen. Es fehlen validierte Optionskursverläufe und eine eigenständige Optionsprognose mit Einstieg, Ziel und Stop-Loss. Aktienkurse werden nicht als Optionskurse dargestellt.','network-alert'));
+        $('ideaPage').textContent='–';$('ideaPrev').disabled=$('ideaNext').disabled=true;return;
+      }
+      const pages=Math.max(1,Math.ceil(options.length/ideaPageSize));ideaPage=Math.min(ideaPage,pages-1);
+      $('ideaPage').textContent=(ideaPage+1)+' / '+pages;$('ideaPrev').disabled=ideaPage===0;$('ideaNext').disabled=ideaPage>=pages-1;
+      node.replaceChildren(...options.slice(ideaPage*ideaPageSize,(ideaPage+1)*ideaPageSize).map(o=>{
+        const tile=el('article',undefined,'idea-tile option-tile');tile.append(el('h3',o.ticker+' · '+o.strategy),el('p','Options-Forschungsplan · keine Handelsfreigabe · Verfall '+day(o.expiry),'mini-note'));
+        if(globalThis.MWChart){
+          const h=String(Math.max(...Object.keys(o.projection).map(Number)));
+          tile.append(globalThis.MWChart.option(o,o.plan,h,false,o.id));
+          const marks=el('div',undefined,'chart-levels');
+          for(const [k,l] of [['entry','Einstieg'],['stop','Stop-Loss'],['target','Ausstiegsziel']]){const d=el('div',undefined,'level-'+k);d.append(el('small',l),el('strong',globalThis.MWChart.price(o.plan[k])+' USD'));marks.append(d)}tile.append(marks);
+          tile.append(el('p','Wert je Optionspaket (USD), nicht Aktienkurs. Einstieg '+day(o.plan.entry_date)+' · Ausstieg spätestens '+day(o.plan.exit_date)+'. Statistische Projektion, keine garantierten Optionskurse.','chart-explain'));
+        }
+        return tile;
+      }));return;
+    }
+    const selectedOrder=new Map(today.map((t,j)=>[t,j]));
+    let rows=all.filter(i=>(filter!=='daily'||today.includes(i.ticker))&&(!query||normalizeTicker(i.ticker).includes(query)));
+    rows.sort((a,b)=>(selectedOrder.get(a.ticker)??100)-(selectedOrder.get(b.ticker)??100)||b.handel.gewinnwahrscheinlichkeit-a.handel.gewinnwahrscheinlichkeit||a.ticker.localeCompare(b.ticker));
+    const n=rows.length,pages=Math.max(1,Math.ceil(n/ideaPageSize));ideaPage=Math.min(ideaPage,pages-1);
+    $('ideaSummary').textContent=data?n+' Handelspläne · '+rows.filter(i=>data.charts?.stocks?.[i.ticker]).length+' Charts · '+day(data.asof)+' · Durchgezogen: Historie · gestrichelt: Szenario · gefärbte Linien: Handelsmarken.'+(live()?' · Nur die fünf Tagesideen sind zur Simulation freigegeben.':' · Keine aktuelle Handelsfreigabe.'): 'Modellstand wird geladen.';
+    $('ideaPage').textContent=(ideaPage+1)+' / '+pages;$('ideaPrev').disabled=ideaPage===0;$('ideaNext').disabled=ideaPage>=pages-1;
+    node.replaceChildren(...(n?rows.slice(ideaPage*ideaPageSize,(ideaPage+1)*ideaPageSize).map(ideaTile):[el('p','Keine passenden Handelsideen.','empty')]));
+  }
+  $('ideaFilter').onchange=()=>{ideaPage=0;renderGallery()};$('ideaSearch').oninput=()=>{ideaPage=0;renderGallery()};
+  $('ideaPrev').onclick=()=>{ideaPage=Math.max(0,ideaPage-1);renderGallery()};$('ideaNext').onclick=()=>{ideaPage++;renderGallery()};
   function probability(f,k){
     const r=el('div',undefined,'probline '+({ab:'down',seit:'side',auf:'up'})[k]);r.append(el('span',directions[k]),el('b',pct(f.p[k])));const bar=el('span',undefined,'probbar'),fill=el('i');fill.style.width=(100*f.p[k])+'%';bar.append(fill);r.append(bar);return r;
   }
@@ -254,12 +354,13 @@
     if(!fresh)children.push(el('p','Historischer Modellstand – nicht als neue Handelsidee verwenden.','network-alert'));
     else if(!live())children.push(el('p','Marktabdeckung nicht ausreichend – keine Handelsfreigabe.','network-alert'));
     else if(data.status==='partial')children.push(el('p','Teilabdeckung des Gesamtmarktes. Diese Aktie wurde vollständig geprüft.','network-alert'));
+    if(i.handel)children.push(chartPanel(i));
     children.push(forecasts,p);
     body.replaceChildren(...children);
     document.querySelectorAll('.model-row').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.ticker===i.ticker)));
   }
   function choose(t,focus=false){
-    selected=normalizeTicker(t);$('q').value=item(selected)?.ticker||selected;$('hint').textContent='';renderDetail();
+    selected=normalizeTicker(t);$('q').value=item(selected)?.ticker||selected;$('hint').textContent='';renderDetail();renderGallery();
     if(focus){$('detail').focus({preventScroll:true});$('detail').scrollIntoView({block:'start',behavior:'smooth'})}
   }
   function allRows(){
@@ -286,7 +387,7 @@
   function draw(){
     renderStatus();renderLists();
     if((data||catalog)&&!selected){selected=normalizeTicker(data?.selected[0]||data?.observation[0]||ordered[0]?.ticker);}
-    renderDetail();allRows()
+    renderDetail();renderGallery();allRows()
   }
   async function decodeFeed(a){
     if(a?.schema!=='macrowatch-modell61-gzip-v1')return a;
@@ -311,7 +412,7 @@
       const candidates=res.filter(Boolean).sort((a,b)=>b.asof.localeCompare(a.asof)||Date.parse(b.checked_at)-Date.parse(a.checked_at));
       if(candidates.length){
         const next=candidates[0];
-        if(!data||next.asof>data.asof||next.asof===data.asof&&Date.parse(next.checked_at)>=Date.parse(data.checked_at)){changed=changed||!data||next.manifest_sha256!==data.manifest_sha256||next.schema!==data.schema||next.release_policy!==data.release_policy||next.partial_method!==data.partial_method;data=next;connectionError=false;}
+        if(!data||next.asof>data.asof||next.asof===data.asof&&Date.parse(next.checked_at)>=Date.parse(data.checked_at)){changed=changed||!data||next.manifest_sha256!==data.manifest_sha256||next.schema!==data.schema||next.release_policy!==data.release_policy||next.partial_method!==data.partial_method||Boolean(next.charts)!==Boolean(data.charts);data=next;connectionError=false;}
         else connectionError=true;
       }else connectionError=true;
       if(changed)reindex(data);

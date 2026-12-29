@@ -44,9 +44,67 @@ def validate_trade(p,asof):
     number(p["fuellwahrscheinlichkeit"],.25,1)
     number(p["netto_erwartung"],.002)
     check(day(p["termin"])>asof and day(p["spaetester_ausstieg"])>=p["termin"])
+def ck(ok,message):check(ok)
+def validate_option_charts(o,feed):
+    # A future independently supplied option valuation can be visualized as
+    # research. This interface cannot release an options order or use an
+    # underlying price as an option premium. The current model emits no ideas.
+    ck(isinstance(o,dict) and set(o)=={"status","ideas"} and isinstance(o["ideas"],list) and o["status"] in ("not_validated","research"),"Option chart status")
+    if o["status"]=="not_validated":
+        ck(not o["ideas"],"No independently validated options");return
+    ck(0<len(o["ideas"])<=1000,"Option chart count")
+    rows={i["ticker"] for i in feed["items"]};ids=set()
+    for x in o["ideas"]:
+        ck(isinstance(x,dict) and set(x)=={"id","ticker","strategy","expiry","quote_asof","history","projection","plan"},"Option chart schema")
+        ck(isinstance(x["id"],str) and re.fullmatch(r"[A-Za-z0-9._-]{1,80}",x["id"]) and x["id"] not in ids and x["ticker"] in rows,"Option chart identity")
+        ids.add(x["id"])
+        ck(isinstance(x["strategy"],str) and 1<=len(x["strategy"])<=80 and day(x["quote_asof"])==feed["asof"] and day(x["expiry"])>feed["asof"],"Option chart dates")
+        hist=x["history"];ck(isinstance(hist,list) and 2<=len(hist)<=61,"Option history")
+        last=""
+        for q in hist:
+            ck(isinstance(q,list) and len(q)==2 and last<day(q[0])<=feed["asof"],"Option history dates")
+            number(q[1],-1e9,1e9);last=q[0]
+        ck(last==feed["asof"],"Option history stale")
+        proj=x["projection"];ck(isinstance(proj,dict) and bool(proj) and set(proj)<={"5","20","60"},"Option projection")
+        for p in proj.values():
+            ck(set(p)=={"date","low","mid","high"} and feed["asof"]<day(p["date"])<=x["expiry"],"Option projection date")
+            for k in ("low","mid","high"):number(p[k],-1e9,1e9)
+            ck(p["low"]<=p["mid"]<=p["high"],"Option projection order")
+        plan=x["plan"];ck(set(plan)=={"entry","stop","target","entry_date","exit_date"} and feed["asof"]<day(plan["entry_date"])<=day(plan["exit_date"])<=x["expiry"],"Option plan dates")
+        for k in ("entry","stop","target"):number(plan[k],-1e9,1e9)
+        ck(plan["stop"]<plan["entry"]<plan["target"],"Option plan levels")
+
+def validate_charts(c,feed):
+    ck(isinstance(c,dict) and set(c)=={"method","source","reference_asof","reference_counts","stocks","options"},"Chart schema")
+    ck(c["method"]=="empirical-classes-v1" and c["source"] in ("model-input","refetched-signal-match") and day(c["reference_asof"])<=feed["asof"],"Chart provenance")
+    check(c["source"]!="model-input" or c["reference_asof"]==feed["asof"])
+    counts=c["reference_counts"]
+    ck(set(counts)=={"5","20","60"},"Chart reference horizons")
+    for x in counts.values():
+        ck(set(x)==DIRECTIONS and all(type(n) is int and 100<=n<=1000000 for n in x.values()),"Chart reference counts")
+    rows={i["ticker"]:i for i in feed["items"] if i["status"]=="Modellidee"}
+    ck(isinstance(c["stocks"],dict) and set(c["stocks"])==set(rows),"Chart coverage")
+    for t,x in c["stocks"].items():
+        if x is None:continue
+        ck(isinstance(x,dict) and set(x)=={"history","projection"},"Chart row")
+        hist=x["history"];ck(isinstance(hist,list) and len(hist)==61,"Chart history length")
+        last=""
+        for point in hist:
+            ck(isinstance(point,list) and len(point)==2 and last<day(point[0])<=feed["asof"],"Chart history dates")
+            number(point[1],1e-12,1e12);last=point[0]
+        ck(last==feed["asof"],"Chart history stale")
+        proj=x["projection"];ck(set(proj)=={"5","20","60"},"Chart projection horizons")
+        for h,p in proj.items():
+            ck(set(p)=={"date","low","mid","high"} and day(p["date"])==rows[t]["forecast"][h]["ziel"],"Chart projection date")
+            for k in ("low","mid","high"):number(p[k],1e-12,1e12)
+            ck(p["low"]<=p["mid"]<=p["high"],"Chart projection order")
+    # Dedicated option-value data only; all option charts remain research.
+    validate_option_charts(c["options"],feed)
+    return c
+
 def validate(a):
     full=a.get("schema")=="macrowatch-modell61-v2"
-    optional={k for k in ("missing_details","release_policy","partial_method") if k in a}
+    optional={k for k in ("missing_details","release_policy","partial_method","charts") if k in a}
     check(set(a)==(FIELDS|{"universe","missing"}|optional if full else FIELDS) and (full or a.get("schema")=="macrowatch-modell61-v1") and a["status"] in (("live","partial","blocked") if full else ("archive","live","blocked")))
     check(a["source"]=="Trend 5.4 · Prognose Meta 4.4 · Handel 6.1" and re.fullmatch(r"[a-f0-9]{64}",a["manifest_sha256"]))
     check(day(a["attempt_date"])>=day(a["asof"]));timestamp(a["checked_at"])
@@ -108,6 +166,7 @@ def validate(a):
     check(count==a["qualified"])
     for field,n,status in (("selected",count,"Modellidee"),("observation",len(rows)-count,"Abwarten")):
         x=a[field];check(isinstance(x,list) and len(x)==len(set(x))==min(5,n) and all(ticker(t) in rows and rows[t]["status"]==status for t in x))
+    if "charts" in a:validate_charts(a["charts"],a)
     return a
 PACK_SCHEMA="macrowatch-modell61-gzip-v1"
 MAX_JSON=12_000_000
@@ -144,6 +203,7 @@ def forward(a,b):
     if a["asof"]==b["asof"] and a["attempt_date"]==b["attempt_date"]:
         if b.get("release_policy")=="individual-v1" and a.get("release_policy")!="individual-v1":return False
         if b.get("partial_method")=="independent-v1" and a.get("partial_method")!="independent-v1":return False
+        if "charts" in b and "charts" not in a:return False
         if a["status"]==b["status"] and timestamp(a["checked_at"])<=timestamp(b["checked_at"]):return False
     return True
 def main():
