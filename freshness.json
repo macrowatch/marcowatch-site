@@ -1,9 +1,9 @@
 {
- "checkedAt": "2026-12-30T17:30:07.006Z",
+ "checkedAt": "2026-12-30T22:48:38.950Z",
  "today": "2026-12-30",
  "summary": {
-  "ok": 51,
-  "alt": 6,
+  "ok": 52,
+  "alt": 5,
   "info": 12
  },
  "items": [
@@ -32,7 +32,7 @@
    "srcDate": "2026-12-30",
    "source": "TradingView TVC:US02Y",
    "status": "ok",
-   "note": "Seite 4.850 · TradingView 4.847"
+   "note": "Seite 4.854 · TradingView 4.854"
   },
   {
    "page": "USA · Seite 1",
@@ -41,22 +41,22 @@
    "srcDate": "2026-12-30",
    "source": "TradingView TVC:US10Y",
    "status": "ok",
-   "note": "Seite 5.060 · TradingView 5.058"
+   "note": "Seite 5.076 · TradingView 5.076"
   },
   {
    "page": "USA · Seite 1",
    "label": "Zinskurve 10Y − 2Y",
-   "pageDate": "2026-12-29",
+   "pageDate": "2026-12-30",
    "srcDate": "2026-12-30",
    "source": "Treasury + TradingView",
-   "status": "alt",
+   "status": "ok",
    "note": "laufend (TradingView)"
   },
   {
    "page": "USA · Seite 1",
    "label": "TIPS Realzins 5 Jahre",
-   "pageDate": "2026-12-28",
-   "srcDate": "2026-12-29",
+   "pageDate": "2026-12-29",
+   "srcDate": "2026-12-30",
    "source": "U.S. Treasury Real Yield",
    "status": "alt",
    "note": ""
@@ -64,8 +64,8 @@
   {
    "page": "USA · Seite 1",
    "label": "TIPS Realzins 10 Jahre",
-   "pageDate": "2026-12-28",
-   "srcDate": "2026-12-29",
+   "pageDate": "2026-12-29",
+   "srcDate": "2026-12-30",
    "source": "U.S. Treasury Real Yield",
    "status": "alt",
    "note": ""
@@ -172,8 +172,8 @@
   {
    "page": "USA · Seite 3",
    "label": "IORB",
-   "pageDate": "2026-12-30",
-   "srcDate": "2026-12-30",
+   "pageDate": "2026-12-31",
+   "srcDate": "2026-12-31",
    "source": "FRED IORB",
    "status": "ok",
    "note": ""
@@ -190,7 +190,7 @@
   {
    "page": "USA · Seite 4",
    "label": "Zinsstruktur nominal",
-   "pageDate": "2026-12-28",
+   "pageDate": "2026-12-29",
    "srcDate": "2026-12-30",
    "source": "Treasury + TradingView",
    "status": "alt",
@@ -199,8 +199,8 @@
   {
    "page": "USA · Seite 4",
    "label": "Zinsstruktur TIPS 10Y",
-   "pageDate": "2026-12-28",
-   "srcDate": "2026-12-29",
+   "pageDate": "2026-12-29",
+   "srcDate": "2026-12-30",
    "source": "U.S. Treasury Real Yield",
    "status": "alt",
    "note": ""
@@ -271,8 +271,8 @@
   {
    "page": "USA · Seite 7",
    "label": "TIPS 5Y / 10Y",
-   "pageDate": "2026-12-29",
-   "srcDate": "2026-12-29",
+   "pageDate": "2026-12-30",
+   "srcDate": "2026-12-30",
    "source": "U.S. Treasury Real Yield",
    "status": "ok",
    "note": ""
@@ -289,8 +289,8 @@
   {
    "page": "USA · Repo-Markt",
    "label": "Repo TRI Volumen / Satz",
-   "pageDate": "2026-12-24",
-   "srcDate": "2026-12-24",
+   "pageDate": "2026-12-28",
+   "srcDate": "2026-12-28",
    "source": "OFR",
    "status": "ok",
    "note": ""
@@ -298,8 +298,8 @@
   {
    "page": "USA · Repo-Markt",
    "label": "Repo DVP Volumen / Satz",
-   "pageDate": "2026-12-28",
-   "srcDate": "2026-12-28",
+   "pageDate": "2026-12-29",
+   "srcDate": "2026-12-29",
    "source": "OFR",
    "status": "ok",
    "note": ""
@@ -455,7 +455,7 @@
    "srcDate": "2026-12-30",
    "source": "TradingView TVC:DE02Y",
    "status": "ok",
-   "note": "Seite 3.069 · TradingView 3.064"
+   "note": "Seite 3.063 · TradingView 3.063"
   },
   {
    "page": "DEU",
@@ -464,7 +464,7 @@
    "srcDate": "2026-12-30",
    "source": "TradingView TVC:DE10Y",
    "status": "ok",
-   "note": "Seite 3.292 · TradingView 3.291"
+   "note": "Seite 3.296 · TradingView 3.296"
   },
   {
    "page": "DEU",
@@ -491,7 +491,7 @@
    "srcDate": "2026-12-30",
    "source": "TradingView TVC:FR02Y",
    "status": "ok",
-   "note": "Seite 3.470 · TradingView 3.470"
+   "note": "Seite 3.473 · TradingView 3.473"
   },
   {
    "page": "FRA",
@@ -500,7 +500,7 @@
    "srcDate": "2026-12-30",
    "source": "TradingView TVC:FR10Y",
    "status": "ok",
-   "note": "Seite 4.725 · TradingView 4.725"
+   "note": "Seite 4.726 · TradingView 4.726"
   },
   {
    "page": "FRA",
@@ -527,7 +527,7 @@
    "srcDate": "2026-12-30",
    "source": "TradingView TVC:JP02Y",
    "status": "ok",
-   "note": "Seite 1.934 · TradingView 1.934"
+   "note": "Seite 1.920 · TradingView 1.920"
   },
   {
    "page": "JPN",
@@ -536,7 +536,7 @@
    "srcDate": "2026-12-30",
    "source": "TradingView TVC:JP10Y",
    "status": "ok",
-   "note": "Seite 2.783 · TradingView 2.783"
+   "note": "Seite 2.780 · TradingView 2.780"
   },
   {
    "page": "JPN",
@@ -599,7 +599,7 @@
    "srcDate": "2026-12-30",
    "source": "TradingView TVC:AU02Y",
    "status": "ok",
-   "note": "Seite 4.621 · TradingView 4.621"
+   "note": "Seite 4.612 · TradingView 4.612"
   },
   {
    "page": "AUS",
@@ -608,7 +608,7 @@
    "srcDate": "2026-12-30",
    "source": "TradingView TVC:AU10Y",
    "status": "ok",
-   "note": "Seite 4.866 · TradingView 4.866"
+   "note": "Seite 4.857 · TradingView 4.857"
   },
   {
    "page": "AUS",
@@ -630,7 +630,7 @@
   }
  ],
  "fetchRun": {
-  "checkedAt": "2026-12-30T17:29:57.685Z",
+  "checkedAt": "2026-12-30T22:48:30.353Z",
   "total": 41,
   "ok": 41,
   "failed": 0,
@@ -638,12 +638,12 @@
    {
     "label": "Offizielle Wirtschaftsdaten (OECD/IMF/BIS)",
     "status": "ok",
-    "seconds": 32.1
+    "seconds": 29.7
    },
    {
     "label": "Inflation",
     "status": "ok",
-    "seconds": 0.8
+    "seconds": 0.9
    },
    {
     "label": "2J-Renditen (TradingView)",
@@ -653,47 +653,47 @@
    {
     "label": "10J-Renditen (TradingView)",
     "status": "ok",
-    "seconds": 0.5
+    "seconds": 0.6
    },
    {
     "label": "10Y−2Y Länder",
     "status": "ok",
-    "seconds": 3.3
+    "seconds": 4.4
    },
    {
     "label": "US TIPS",
     "status": "ok",
-    "seconds": 2.1
+    "seconds": 1.6
    },
    {
     "label": "Term SOFR 3M + T10Y2Y",
     "status": "ok",
-    "seconds": 2
+    "seconds": 1.4
    },
    {
     "label": "SOFR − US 3M",
     "status": "ok",
-    "seconds": 0.6
+    "seconds": 0.8
    },
    {
     "label": "BofA CCC",
     "status": "ok",
-    "seconds": 0.6
+    "seconds": 0.5
    },
    {
     "label": "US10Y − TIPS10Y",
     "status": "ok",
-    "seconds": 0.8
+    "seconds": 1.3
    },
    {
     "label": "US5Y − TIPS5Y",
     "status": "ok",
-    "seconds": 0.7
+    "seconds": 0.8
    },
    {
     "label": "US10Y − US5Y",
     "status": "ok",
-    "seconds": 1.5
+    "seconds": 1.3
    },
    {
     "label": "SOFR − IORB",
@@ -708,137 +708,137 @@
    {
     "label": "Fed-Bilanz (WALCL)",
     "status": "ok",
-    "seconds": 4.5
+    "seconds": 2.8
    },
    {
     "label": "CB-Bilanz Heatmap (Fed/BoJ/EZB/BoE)",
     "status": "ok",
-    "seconds": 1.3
+    "seconds": 1
    },
    {
     "label": "Leitzins-Charts",
     "status": "ok",
-    "seconds": 2.7
+    "seconds": 3.4
    },
    {
     "label": "EFFR + SOFR + IORB",
     "status": "ok",
-    "seconds": 2.9
+    "seconds": 3.1
    },
    {
     "label": "SOFR Forward-Kurve",
     "status": "ok",
-    "seconds": 13.5
+    "seconds": 18.1
    },
    {
     "label": "UST + TIPS Kurve",
     "status": "ok",
-    "seconds": 4.6
+    "seconds": 3.8
    },
    {
     "label": "FHLBank Advances",
     "status": "ok",
-    "seconds": 2.1
+    "seconds": 2.6
    },
    {
     "label": "Fed Funds Volumen",
     "status": "ok",
-    "seconds": 2.3
+    "seconds": 3.1
    },
    {
     "label": "IORB + US 1Y",
     "status": "ok",
-    "seconds": 0.9
+    "seconds": 1.1
    },
    {
     "label": "MOVE Index",
     "status": "ok",
-    "seconds": 0.4
+    "seconds": 0.6
    },
    {
     "label": "DXY",
     "status": "ok",
-    "seconds": 0.6
+    "seconds": 0.5
    },
    {
     "label": "US 2Y + SOFR",
     "status": "ok",
-    "seconds": 0.7
+    "seconds": 0.4
    },
    {
     "label": "UST + TIPS Seite 7",
     "status": "ok",
-    "seconds": 3.1
+    "seconds": 3.8
    },
    {
     "label": "Repo + MMF",
     "status": "ok",
-    "seconds": 1.4
+    "seconds": 2
    },
    {
     "label": "HH + Business Debt",
     "status": "ok",
-    "seconds": 0.6
+    "seconds": 0.7
    },
    {
     "label": "Kupfer/Gold",
     "status": "ok",
-    "seconds": 0.4
+    "seconds": 0.5
    },
    {
     "label": "Inflations-Charts",
     "status": "ok",
-    "seconds": 2.7
+    "seconds": 2.9
    },
    {
     "label": "BIP-Charts",
     "status": "ok",
-    "seconds": 2.3
+    "seconds": 2.2
    },
    {
     "label": "Reserven/BIP",
     "status": "ok",
-    "seconds": 1.1
+    "seconds": 1
    },
    {
     "label": "Defizit (IMF)",
     "status": "ok",
-    "seconds": 0.8
+    "seconds": 2.2
    },
    {
     "label": "CME XEURBI (EUR/Dollar Basis)",
     "status": "ok",
-    "seconds": 46.6
+    "seconds": 46.7
    },
    {
     "label": "USA/DE Zinskurve (EUR/Dollar)",
     "status": "ok",
-    "seconds": 6.8
+    "seconds": 12.8
    },
    {
     "label": "Länder-Zinskurven (JP/FR/AU/CN)",
     "status": "ok",
-    "seconds": 4.8
+    "seconds": 3.4
    },
    {
     "label": "USA Seite 1: Fed-Zielspanne + Defizit (MTS)",
     "status": "ok",
-    "seconds": 1.1
+    "seconds": 0.7
    },
    {
     "label": "USA Treasury Fälligkeiten (MSPD)",
     "status": "ok",
-    "seconds": 7.7
+    "seconds": 7.6
    },
    {
     "label": "Credit Vergabe (SLOOS, H.8, SKSI)",
     "status": "ok",
-    "seconds": 6.3
+    "seconds": 5
    },
    {
     "label": "Yield-Charts (abgeleitet)",
     "status": "ok",
-    "seconds": 0.1
+    "seconds": 0
    }
   ]
  },
@@ -848,5 +848,5 @@
   "ofrMmf": "ok",
   "fed": "ok"
  },
- "publicCheckedAt": "2026-12-30T20:59:54.899Z"
+ "publicCheckedAt": "2026-12-30T22:53:58.586Z"
 }
