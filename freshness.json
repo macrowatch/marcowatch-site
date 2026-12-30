@@ -628,5 +628,11 @@
    "status": "info",
    "note": ""
   }
- ]
+ ],
+ "publicSources": {
+  "ofrRepo": "ok",
+  "ofrMmf": "ok",
+  "fed": "ok"
+ },
+ "publicCheckedAt": "2026-12-30T17:02:28.010Z"
 }

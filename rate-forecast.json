@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-30T14:53:37.713Z",
+  "updatedAt": "2026-12-30T17:02:27.963Z",
   "source": "PredictionMarketsPicks · futures-implied from 30-day Fed Funds futures",
   "attribution": "Data: PredictionMarketsPicks (predictionmarketspicks.com/tools/fed-rate-tracker/divergence), CC BY 4.0",
   "rows": [
@@ -69,8 +69,8 @@
         "2027-Q3": {
           "meetingDate": "2027-09-15",
           "cutProbability": 0.84,
-          "holdProbability": 90.77,
-          "hikeProbability": 8.4
+          "holdProbability": 90.73,
+          "hikeProbability": 8.44
         },
         "2027-Q4": {
           "meetingDate": "2027-12-08",
