@@ -12,7 +12,7 @@ permissions:
   contents: write
 concurrency:
   group: macrowatch-private-data-sync
-  cancel-in-progress: true
+  cancel-in-progress: false
 jobs:
   sync:
     runs-on: ubuntu-latest
@@ -25,17 +25,35 @@ jobs:
         run: |
           set -euo pipefail
           test -n "$SOURCE_TOKEN" || { echo "Missing SOURCE_REPO_TOKEN secret"; exit 1; }
-          curl --fail --silent --show-error -L -H "Authorization: Bearer $SOURCE_TOKEN" "https://raw.githubusercontent.com/macrowatch/marcowatch/main/docs/data.json" -o /tmp/data.json
-          curl --fail --silent --show-error -L -H "Authorization: Bearer $SOURCE_TOKEN" "https://raw.githubusercontent.com/macrowatch/marcowatch/main/docs/freshness.json" -o freshness.json
-          curl --fail --silent --show-error -L -H "Authorization: Bearer $SOURCE_TOKEN" "https://raw.githubusercontent.com/macrowatch/marcowatch/main/docs/version.json" -o version.json
-          curl --fail --silent --show-error --retry 3 --retry-delay 5 "https://data.financialresearch.gov/v1/series/multifull?mnemonics=REPO-TRI_TV_TOT-P,REPO-GCF_TV_TOT-P,REPO-DVP_TV_TOT-P&start_date=2018-05-07" -o /tmp/ofr-repo-volumes.json
-          curl --fail --silent --show-error --retry 3 --retry-delay 5 "https://data.financialresearch.gov/v1/series/multifull?mnemonics=MMF-MMF_BRA_TOT-M&start_date=2010-11-30" -o /tmp/ofr-mmf-bank-assets.json
+          git show HEAD:version.json > /tmp/previous-version.json
+          SHA=$(curl --fail --silent --show-error --retry 3 -H "Authorization: Bearer $SOURCE_TOKEN" "https://api.github.com/repos/macrowatch/macrowatch.github.io/commits/main" | node -pe 'JSON.parse(require("fs").readFileSync(0,"utf8")).sha')
+          [[ "$SHA" =~ ^[0-9a-f]{40}$ ]]
+          for name in data freshness version; do
+            curl --fail --silent --show-error --retry 3 -L -H "Authorization: Bearer $SOURCE_TOKEN" "https://raw.githubusercontent.com/macrowatch/macrowatch.github.io/$SHA/docs/$name.json" -o "/tmp/source-$name.json"
+          done
+          node <<'NODE'
+          const fs = require('fs');
+          const old=JSON.parse(fs.readFileSync('/tmp/previous-version.json'));
+          const next=JSON.parse(fs.readFileSync('/tmp/source-version.json'));
+          if (!Number.isFinite(Date.parse(next.generatedAt)) || Date.parse(next.generatedAt)<Date.parse(old.generatedAt)) throw Error('Source snapshot older than published snapshot');
+          const data=JSON.parse(fs.readFileSync('/tmp/source-data.json'));
+          if (!data.data || !data.histories || data.updatedAt!==next.updatedAt) throw Error('Invalid source snapshot');
+          NODE
+          cp /tmp/source-data.json /tmp/data.json
+          cp /tmp/source-freshness.json freshness.json
+          cp /tmp/source-version.json version.json
+          curl --fail --silent --show-error --retry 3 --retry-delay 5 "https://data.financialresearch.gov/v1/series/multifull?mnemonics=REPO-TRI_TV_TOT-P,REPO-GCF_TV_TOT-P,REPO-DVP_TV_TOT-P&start_date=2018-05-07" -o /tmp/ofr-repo-volumes.json || echo "::warning::OFR source unavailable"
+          curl --fail --silent --show-error --retry 3 --retry-delay 5 "https://data.financialresearch.gov/v1/series/multifull?mnemonics=MMF-MMF_BRA_TOT-M&start_date=2010-11-30" -o /tmp/ofr-mmf-bank-assets.json || echo "::warning::OFR source unavailable"
           node <<'NODE'
           const fs = require('fs');
           const rawData = fs.readFileSync('/tmp/data.json', 'utf8');
           const dashboard = JSON.parse(rawData);
+          const previous = JSON.parse(Array.from({length:5}, (_,i)=>fs.readFileSync('data-part-'+(i+1)+'.txt','utf8')).join(''));
+          const freshness = JSON.parse(fs.readFileSync('freshness.json','utf8'));
+          freshness.publicSources = {};
+          dashboard.histories = dashboard.histories || {};
+          try {
           const ofr = JSON.parse(fs.readFileSync('/tmp/ofr-repo-volumes.json', 'utf8'));
-          const ofrBank = JSON.parse(fs.readFileSync('/tmp/ofr-mmf-bank-assets.json', 'utf8'));
           const mnemonics = ['REPO-TRI_TV_TOT-P', 'REPO-GCF_TV_TOT-P', 'REPO-DVP_TV_TOT-P'];
           const maps = mnemonics.map(mnemonic => {
             const block = ofr[mnemonic];
@@ -58,6 +76,14 @@ jobs:
           if (!combined.length) throw new Error('No dates with all three OFR repo venue volumes');
           dashboard.histories = dashboard.histories || {};
           dashboard.histories['USA-repoVolCombined'] = combined;
+          freshness.publicSources.ofrRepo = 'ok';
+          } catch(e) {
+            if (previous.histories?.['USA-repoVolCombined']) dashboard.histories['USA-repoVolCombined'] = previous.histories['USA-repoVolCombined'];
+            freshness.publicSources.ofrRepo = 'failed';
+            console.log('::warning::OFR Repo: '+e.message);
+          }
+          try {
+          const ofrBank = JSON.parse(fs.readFileSync('/tmp/ofr-mmf-bank-assets.json', 'utf8'));
           const bankBlock = ofrBank['MMF-MMF_BRA_TOT-M'];
           if (!bankBlock) throw new Error('OFR MMF bank-related assets series missing');
           const bankRows = bankBlock.timeseries && (bankBlock.timeseries.aggregation || Object.values(bankBlock.timeseries).find(Array.isArray));
@@ -67,6 +93,13 @@ jobs:
             .map(row => ({ period: String(row[0]), value: Number((Number(row[1]) / 1e12).toFixed(4)) }));
           if (!bankAssets.length) throw new Error('No OFR MMF bank-related asset observations');
           dashboard.histories['USA-mmfBankAssets'] = bankAssets;
+          freshness.publicSources.ofrMmf = 'ok';
+          } catch(e) {
+            if (previous.histories?.['USA-mmfBankAssets']) dashboard.histories['USA-mmfBankAssets'] = previous.histories['USA-mmfBankAssets'];
+            freshness.publicSources.ofrMmf = 'failed';
+            console.log('::warning::OFR MMF: '+e.message);
+          }
+          fs.writeFileSync('freshness.json', JSON.stringify(freshness,null,1)+'\n');
           fs.writeFileSync('/tmp/data.json', JSON.stringify(dashboard));
           const data = fs.readFileSync('/tmp/data.json', 'utf8');
           const count = 5;
@@ -85,6 +118,8 @@ jobs:
           JSON.parse(data);
           NODE
       - name: Fetch independent market-implied Fed probabilities
+        id: fed
+        continue-on-error: true
         run: |
           set -euo pipefail
           curl --fail --silent --show-error --retry 3 --retry-delay 5 \
@@ -146,6 +181,21 @@ jobs:
           fs.writeFileSync('rate-forecast.json', JSON.stringify(out, null, 2) + '\n');
           console.log('Published market-implied Fed probabilities for ' + Object.keys(byQuarter).join(', '));
           NODE
+      - name: Record public source checks
+        env:
+          FED_OUTCOME: ${{ steps.fed.outcome }}
+        run: |
+          node <<'NODE'
+          const fs=require('fs');
+          const fresh=JSON.parse(fs.readFileSync('freshness.json'));
+          fresh.publicSources ||= {};
+          fresh.publicSources.fed = process.env.FED_OUTCOME === 'success' ? 'ok' : 'failed';
+          fresh.publicCheckedAt=new Date().toISOString();
+          fs.writeFileSync('freshness.json',JSON.stringify(fresh,null,1)+'\n');
+          const ver=JSON.parse(fs.readFileSync('version.json'));
+          ver.publicCheckedAt=fresh.publicCheckedAt;
+          fs.writeFileSync('version.json',JSON.stringify(ver,null,2)+'\n');
+          NODE
       - name: Publish changed data files
         run: |
           set -e
@@ -157,4 +207,9 @@ jobs:
             exit 0
           fi
           git commit -m "Sync latest MacroWatch data"
-          git push
+          for i in 1 2 3; do
+            if git pull --rebase origin main && git push origin HEAD:main; then exit 0; fi
+            git rebase --abort 2>/dev/null || true
+            sleep $((i * 5))
+          done
+          exit 1

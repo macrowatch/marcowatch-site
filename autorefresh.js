@@ -16,6 +16,7 @@
   var SAFETY_RELOAD_MS = 60 * 60 * 1000; // Sicherheitsnetz: spätestens stündlich neu laden
   var STARTUP_DELAY_MS = 4000;
 
+  var knownPublicCheck = null;
   var knownUpdatedAt = null; // Datenstand, der gerade angezeigt wird
   var fresh = null;          // Ergebnis der Datenprüfung (freshness.json)
   var lastCheck = 0;
@@ -107,7 +108,15 @@
       if (br) status.insertBefore(el, br); else status.appendChild(el);
     }
     var age = knownUpdatedAt ? ageText(knownUpdatedAt) : '';
-    el.textContent = ' · ' + (age ? age + ' · ' : '') + 'Auto-Update an';
+    var run = fresh && fresh.fetchRun;
+    var checkAge = run && run.checkedAt ? ageText(run.checkedAt) : '';
+    var stale = !run || Date.now() - ts(run.checkedAt) > 90 * 60000;
+    el.textContent = ' · ' + (age ? age + ' · ' : '') + 'Auto-Update an' +
+      (checkAge ? ' · Abruf ' + checkAge + ' (' + run.ok + '/' + run.total + ')' : ' · Abruf nicht bestätigt') +
+      (stale ? ' · ⚠️ Aktualisierung überfällig' : '') +
+      (run && run.failed ? ' · ⚠️ ' + run.failed + ' Abruffehler' : '') +
+      (fresh && fresh.verificationOutcome && fresh.verificationOutcome !== 'success' ? ' · ⚠️ Quellenprüfung unvollständig' : '') +
+      (fresh && fresh.publicSources && Object.values(fresh.publicSources).includes('failed') ? ' · ⚠️ Zusatzquelle nicht erreichbar' : '');
     el.title = 'Die Seite prüft alle 2 Minuten, ob neue Daten vorliegen, und aktualisiert alle Charts automatisch.';
     if (fresh && fresh.summary) {
       var b = status.querySelector('#mwCheckBtn');
@@ -155,12 +164,13 @@
       if (v) {
         if (!knownUpdatedAt) {
           knownUpdatedAt = v.updatedAt; // erster Abgleich nach dem Seitenstart
+          knownPublicCheck = v.publicCheckedAt;
           decorateStatus();
           return;
         }
-        if (ts(v.updatedAt) > ts(knownUpdatedAt)) {
+        if (ts(v.updatedAt) > ts(knownUpdatedAt) || ts(v.publicCheckedAt) > ts(knownPublicCheck)) {
           return reloadData().then(function (ok) {
-            if (ok) knownUpdatedAt = v.updatedAt;
+            if (ok) { knownUpdatedAt = v.updatedAt; knownPublicCheck = v.publicCheckedAt; }
             decorateStatus();
           });
         }
@@ -169,6 +179,7 @@
       if (force || (!document.hidden && Date.now() - lastReload > SAFETY_RELOAD_MS)) {
         return reloadData().then(function () { decorateStatus(); });
       }
+      loadFreshness();
       decorateStatus();
     });
   }
