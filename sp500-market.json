@@ -1,11 +1,11 @@
 {
   "schema": "macrowatch-sp500-market-v1",
   "status": "ok",
-  "checkedAt": "2026-12-31T19:53:19.381Z",
+  "checkedAt": "2026-12-31T22:27:11.486Z",
   "quote": {
     "symbol": "^GSPC",
-    "value": 7248.22,
-    "at": "2026-12-31T19:53:18.000Z",
+    "value": 7265.61,
+    "at": "2026-12-31T21:30:26.000Z",
     "date": "2026-12-31",
     "source": "Yahoo Finance",
     "url": "https://finance.yahoo.com/quote/%5EGSPC/"
