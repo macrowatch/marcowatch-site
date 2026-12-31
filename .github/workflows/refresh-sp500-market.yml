@@ -5,9 +5,13 @@ on:
     paths:
       - '.github/workflows/refresh-sp500-market.yml'
       - '.github/scripts/fetch-sp500-market.cjs'
+      - 'sp500-consensus.js'
   schedule:
     - cron: '7,22,37,52 * * * *'
   workflow_dispatch:
+  workflow_run:
+    workflows: ["Sync MacroWatch data from private source"]
+    types: [completed]
 permissions:
   contents: write
 concurrency:

@@ -34,6 +34,7 @@
     }
     if(!p.lastReview||!timeOk(p.lastReview.at))throw Error('Fehlender Prüfzeitpunkt');
     const review=p.lastReview;
+    if(review.method!==undefined&&!['manual','automatic'].includes(review.method))throw Error('Ungültige Prüfart');
     if(review.checks!==undefined){
       if(!['complete','partial','failed'].includes(review.status)||!Array.isArray(review.checks))throw Error('Ungültiger Quellenprüfstatus');
       const checked=new Set();
@@ -80,7 +81,7 @@
       return {...b,status:c?.status==='checked'?'checked':'unverified',note:c?.note||'Kein aktueller Einzelprüfnachweis',url:c?.url};
     });
     const n=checks.filter(c=>c.status==='checked').length, missing=checks.filter(c=>c.status!=='checked').map(c=>c.name);
-    const last='Letzter veröffentlichter Prüflauf: '+timeDE(r.at);
+    const last='Letzte '+(r.method==='manual'?'manuelle Quellenprüfung':'veröffentlichte Quellenprüfung')+': '+timeDE(r.at);
     const full=r.lastCompleteAt?.[s.year], fullLabel=full?'Letzte vollständige Prüfung: '+timeDE(full):'Noch keine vollständige automatische Prüfung nachgewiesen.';
     const base={checks,n,last,fullLabel,chartDate:full?.slice(0,10)||s.points.at(-1)?.date};
     if(loadError)return {...base,level:'alarm',title:'ALARM · Datenabruf fehlgeschlagen',detail:'Letzter geladener Stand; Verbindung, Datenformat oder Veröffentlichung fehlerhaft. '+last};
@@ -92,9 +93,10 @@
     if(!Array.isArray(r.checks))reasons.push('Stündliche Einzelprüfung noch nicht bestätigt');
     if(n!==14)reasons.push(n+'/14 Quellenprüfungen erfolgreich; offen: '+missing.join(', '));
     if(s.n!==14)reasons.push(s.n+'/14 gültige Jahresendziele');
-    if(n===14&&s.n===14&&(!full||full!==r.at))reasons.push('Vollständiger Prüfnachweis fehlt');
+    if(n===14&&s.n===14&&(!full||Date.parse(full)!==Date.parse(r.at)))reasons.push('Vollständiger Prüfnachweis fehlt');
+    if(r.method==='manual')reasons.push('14/14 Ziele manuell belegt; automatischer stündlicher Prüflauf noch nicht bestätigt');
     if(r.status!=='complete'&&n===14)reasons.push('Prüflauf nicht vollständig bestätigt');
-    if(reasons.length)return {...base,level:'alarm',title:'ALARM · Quellenprüfung nicht vollständig/aktuell',detail:reasons.join(' · ')+'. '+last+'. '+fullLabel};
+    if(reasons.length)return {...base,level:'alarm',title:r.method==='manual'&&n===14?'ALARM · Automatische Bankprüfung nicht bestätigt':'ALARM · Quellenprüfung nicht vollständig/aktuell',detail:reasons.join(' · ')+'. '+last+'. '+fullLabel};
     return {...base,level:'ok',title:'Quellenprüfung aktuell · 14/14 Teams',detail:last+'. Stündliche Suche nach neuen öffentlichen Jahresendzielen; unveränderte Ziele bleiben bestehen.',chartDate:r.at.slice(0,10)};
   }
   function healthMarkup(h){
@@ -127,10 +129,6 @@
     return {level:reason?'alarm':'ok',title:reason?'ALARM · S&P-500-Kursprüfung':'Kursabruf aktuell',detail:(reason?reason+'. ':'')+'Letzter Abruf: '+timeDE(p.checkedAt)+(p.note?' · '+p.note:'')};
   }
   function quoteGap(mean,value){return priceOk(mean)&&priceOk(value)?{points:mean-value,pct:(mean/value-1)*100}:null}
-  function marketPoints(p,firstDate){
-    if(!p?.quote)return [];
-    return [...p.history.filter(x=>x.date>=firstDate).map(x=>({date:x.date,value:x.close,kind:'Tagesschluss'})),...(p.quote.date>=firstDate?[{date:p.quote.date,value:p.quote.value,kind:'Letzter gemeldeter Kurs'}]:[])];
-  }
   const signed=(n,d=2)=>(n>0?'+':'')+fmt(n,d);
   function quoteMarkup(market,s){
     const q=market?.quote,g=s&&!s.archive&&s.n===14&&q?quoteGap(s.mean,q.value):null;
@@ -142,29 +140,23 @@
     return [...q.values()];
   }
   const dateDE=s=>s?new Date(s+'T00:00:00Z').toLocaleDateString('de-DE',{timeZone:'UTC'}):'—';
-  function chart(summary,checkDate,big=false,market=null){
+  function chart(summary,checkDate,big=false){
     const pts=summary.points;
     if(!pts.length)return '<p class="mwcs-empty">'+(summary.archive?'Historische Ausgangsliste · keine belegte Revisionszeitreihe.':'Noch kein vollständiger, vergleichbarer 14/14-Konsens.')+'</p>';
     const W=big?840:520,H=big?330:190,left=big?70:56,right=16,top=15,bottom=37;
     const day=s=>Date.parse(s+'T00:00:00Z');
-    const start=day(pts[0].date),last=day(pts.at(-1).date),consensusEnd=Math.max(last,validDate(checkDate)?day(checkDate):last);
-    const marketPts=marketPoints(market,pts[0].date);
-    const end=Math.max(consensusEnd,marketPts.length?day(marketPts.at(-1).date):start,start+86400000);
-    const vals=[...pts.map(p=>p.mean),...marketPts.map(p=>p.value)];let lo=Math.min(...vals),hi=Math.max(...vals);const margin=Math.max(35,(hi-lo)*.15);lo=Math.floor((lo-margin)/25)*25;hi=Math.ceil((hi+margin)/25)*25;
+    const start=day(pts[0].date),last=day(pts.at(-1).date),end=Math.max(last,validDate(checkDate)?day(checkDate):last,start+86400000);
+    const vals=pts.map(p=>p.mean);let lo=Math.min(...vals),hi=Math.max(...vals);const margin=Math.max(35,(hi-lo)*.15);lo=Math.floor((lo-margin)/25)*25;hi=Math.ceil((hi+margin)/25)*25;
     const x=t=>left+(t-start)/(end-start)*(W-left-right),y=v=>top+(hi-v)/(hi-lo)*(H-top-bottom);
     let path='M'+x(start).toFixed(2)+' '+y(pts[0].mean).toFixed(2);
     for(let i=1;i<pts.length;i++)path+=' H'+x(day(pts[i].date)).toFixed(2)+' V'+y(pts[i].mean).toFixed(2);
-    path+=' H'+x(consensusEnd).toFixed(2);
+    path+=' H'+x(end).toFixed(2);
     let grid='';
     for(let i=0;i<=4;i++){const value=lo+(hi-lo)*i/4,yy=y(value);grid+='<line x1="'+left+'" x2="'+(W-right)+'" y1="'+yy+'" y2="'+yy+'" stroke="var(--line,#344257)" stroke-dasharray="3 4"/><text x="'+(left-6)+'" y="'+(yy+4)+'" text-anchor="end">'+fmt(value)+'</text>';}
     const ticks=[start,Math.round((start+end)/2/86400000)*86400000,end].filter((v,i,a)=>i===0||v>a[i-1]+43200000);
     const labels=ticks.map((t,i)=>'<text x="'+x(t)+'" y="'+(H-13)+'" text-anchor="'+(i===0?'start':i===ticks.length-1?'end':'middle')+'">'+new Date(t).toLocaleDateString('de-DE',{timeZone:'UTC',day:'2-digit',month:'2-digit',year:'2-digit'})+'</text>').join('');
     const dots=pts.map(p=>'<circle cx="'+x(day(p.date))+'" cy="'+y(p.mean)+'" r="'+(big?4:3)+'" fill="var(--accent,#74d4c4)" stroke="var(--metric,#0e1727)" stroke-width="1"><title>'+esc(dateDE(p.date)+' · '+fmt(p.mean,2)+' Punkte · '+p.n+'/14')+'</title></circle>').join('');
-    const marketPath=marketPts.map((p,i)=>(i?'L':'M')+x(day(p.date)).toFixed(2)+' '+y(p.value).toFixed(2)).join(' ');
-    const marketDots=marketPts.map((p,i)=>'<circle cx="'+x(day(p.date))+'" cy="'+y(p.value)+'" r="'+(i===marketPts.length-1?(big?5:4):(big?3:2))+'" fill="var(--cs-price,#5297ef)"><title>'+esc(dateDE(p.date)+' · '+p.kind+' · '+fmt(p.value,2)+' Punkte')+'</title></circle>').join('');
-    const marketVisual=marketPts.length?'<path class="mwcs-market-line" d="'+marketPath+'" stroke="var(--cs-price,#5297ef)" stroke-width="2.5" fill="none" stroke-linejoin="round"/>'+marketDots:'';
-    const legend='<div class="mwcs-legend"><span><i class="mwcs-key-consensus"></i> Bankenkonsens</span>'+(marketPts.length?'<span><i class="mwcs-key-price"></i> S&amp;P 500 (Tageskurse / letzter Kurs)</span>':'')+'</div>';
-    return legend+'<svg class="mwcs-svg" viewBox="0 0 '+W+' '+H+'" role="img" aria-label="S&amp;P 500 · Bankenkonsens und tatsächlicher Indexkurs"><title>Historischer Konsens und tatsächliche Kurse, Indexpunkte</title>'+grid+labels+'<path d="'+path+'" stroke="var(--accent,#74d4c4)" stroke-width="2.5" fill="none" stroke-linejoin="round"/>'+dots+marketVisual+'</svg>';
+    return '<svg class="mwcs-svg" viewBox="0 0 '+W+' '+H+'" role="img" aria-label="Durchschnitt der 14 S&amp;P-500-Jahresendziele, Stufenlinie"><title>Historischer Konsens, Indexpunkte</title>'+grid+labels+'<path d="'+path+'" stroke="var(--accent,#74d4c4)" stroke-width="2.5" fill="none" stroke-linejoin="round"/>'+dots+'</svg>';
   }
   function start(w){
     const d=w.document;let payload=null,loadError=false,activeYear=null,mode='chronology',lastPanel=null,renderedKey='',dataVersion=0,loading=false,market=null,marketError=false,marketVersion=0,marketLoading=false;
@@ -177,9 +169,6 @@
       #mwSp500Consensus .mwcs-quote,#mwcsDialog .mwcs-quote{min-width:0;border-left:1px solid var(--cs-border);padding-left:10px;overflow-wrap:anywhere}
       #mwSp500Consensus .mwcs-quote-value,#mwcsDialog .mwcs-quote-value{font-size:clamp(17px,3vw,26px);font-weight:750;color:var(--cs-price);line-height:1.15;letter-spacing:-.03em}
       #mwSp500Consensus .mwcs-gap,#mwcsDialog .mwcs-gap{font-size:11px;line-height:1.4;margin-top:3px;font-weight:650}
-      #mwSp500Consensus .mwcs-legend,#mwcsDialog .mwcs-legend{display:flex;flex-wrap:wrap;gap:4px 12px;line-height:1.4;font-size:11px;margin:6px 0}
-      .mwcs-legend i{display:inline-block;width:16px;height:3px;border-radius:4px;vertical-align:middle}
-      .mwcs-key-consensus{background:var(--accent,#74d4c4)} .mwcs-key-price{background:var(--cs-price,#5297ef)}
       #mwSp500Consensus .mwcs-value,#mwcsDialog .mwcs-value{font-size:27px;font-weight:750;line-height:1.15;letter-spacing:-.03em;color:var(--accent)}
       #mwSp500Consensus .mwcs-small,#mwcsDialog .mwcs-small{font-size:11px;color:var(--muted);line-height:1.4}
       #mwSp500Consensus .mwcs-health,#mwcsDialog .mwcs-health{border:1px solid var(--cs-border);border-radius:8px;padding:8px 10px;margin:9px 0;font-size:11px;line-height:1.45;overflow-wrap:anywhere}
@@ -240,8 +229,8 @@
       +'<div class="mwcs-main-values"><div><div class="mwcs-small">Bankenkonsens</div><div class="mwcs-value">'+(s.n?fmt(s.mean,2)+' P.':'—')+'</div><div class="mwcs-small">'+s.n+'/14 Research-Teams'+(s.archive?' · '+esc(s.archive.label):last?' · vollständig seit '+dateDE(s.points[0].date):' · vorläufig, nicht vergleichbar')+'</div></div>'+quoteMarkup(market,s)+'</div>'
       +'<div class="mwcs-summary"><div class="mwcs-stat"><small class="mwcs-small">Median</small><strong>'+(s.n?fmt(s.median):'—')+'</strong></div><div class="mwcs-stat"><small class="mwcs-small">Niedrigstes Ziel</small><strong>'+(s.n?fmt(s.min):'—')+'</strong></div><div class="mwcs-stat"><small class="mwcs-small">Höchstes Ziel</small><strong>'+(s.n?fmt(s.max):'—')+'</strong></div></div>'
       +(!s.archive?'<div class="mwcs-tools"><button data-cs-mode="chronology" aria-pressed="'+(mode==='chronology')+'">Revisionen</button><button data-cs-mode="quarters" aria-pressed="'+(mode==='quarters')+'">Quartale</button><button data-cs-zoom aria-label="Konsenschart vergrößern">⤢</button></div>':'')
-      +healthMarkup(h)+healthMarkup(mh)+'<div class="mwcs-chart">'+(mode==='quarters'&&!s.archive&&q.length?quarter:chart(s,checked,false,market))+'</div>'
-      +'<div class="mwcs-small">'+(s.archive?'Historischer Vergleich; keine aktualisierte Jahresendprognose.':'Bankenkonsens: Stufenlinie. S&amp;P 500: belegte Tagesschlusskurse und letzter gemeldeter Kurs. Quartale zeigen Revisionsstände, keine Quartalskursziele.')+'</div>'
+      +healthMarkup(h)+healthMarkup(mh)+'<div class="mwcs-chart">'+(mode==='quarters'&&!s.archive&&q.length?quarter:chart(s,checked))+'</div>'
+      +'<div class="mwcs-small">'+(s.archive?'Historischer Vergleich; keine aktualisierte Jahresendprognose.':'Stufenlinie: unverändertes Ziel bleibt konstant; Quartale zeigen belegte Revisionsstände, keine Quartalskursziele.')+'</div>'
       +'<details '+(wasOpen?'open':'')+'><summary>Alle 14 Prognosen &amp; Quellen</summary>'+table(s,h)+'</details>';
       panel.querySelector('[data-cs-year]')?.addEventListener('change',e=>{activeYear=Number(e.target.value);mode='chronology';render(panel,true)});
       panel.querySelectorAll('[data-cs-mode]').forEach(b=>b.addEventListener('click',()=>{mode=b.dataset.csMode;render(panel,true)}));
@@ -251,7 +240,7 @@
     function zoom(s,checked,h){
       let dialog=d.getElementById('mwcsDialog');
       if(!dialog){dialog=d.createElement('dialog');dialog.id='mwcsDialog';d.body.appendChild(dialog);}
-      dialog.innerHTML='<div class="mwcs-head"><strong>S&amp;P 500 · Konsens '+s.year+'</strong><button type="button" data-cs-close>Schließen</button></div>'+healthMarkup(h)+healthMarkup(marketHealth(market,marketError))+quoteMarkup(market,s)+chart(s,checked,true,market)+'<p class="mwcs-small">Indexpunkte · Kursquelle Yahoo Finance · Jahresendziele sind keine Tagesprognosen.</p>';
+      dialog.innerHTML='<div class="mwcs-head"><strong>S&amp;P 500 · Konsens '+s.year+'</strong><button type="button" data-cs-close>Schließen</button></div>'+healthMarkup(h)+healthMarkup(marketHealth(market,marketError))+quoteMarkup(market,s)+chart(s,checked,true)+'<p class="mwcs-small">Indexpunkte · belegte Jahresendziele · keine Kursvorhersage für einzelne Tage.</p>';
       dialog.querySelector('[data-cs-close]').addEventListener('click',()=>dialog.close());
       if(!dialog.open)dialog.showModal();
     }
@@ -298,5 +287,5 @@
     }
     if(d.readyState==='loading')d.addEventListener('DOMContentLoaded',init,{once:true});else init();
   }
-  return {validate,stats,years,summarize,quarterSnapshots,chart,sourceHealth,healthMarkup,validateMarket,marketHealth,quoteGap,marketPoints,start};
+  return {validate,stats,years,summarize,quarterSnapshots,chart,sourceHealth,healthMarkup,validateMarket,marketHealth,quoteGap,start};
 });

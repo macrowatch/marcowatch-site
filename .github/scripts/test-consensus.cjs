@@ -96,11 +96,12 @@ test('Yahoo quote timestamp and confirmed previous daily close parsed separately
   assert.equal(a.marketHealth({...m,status:'failed'},false,nowMarket).level,'alarm');
   assert.equal(a.marketHealth(m,true,nowMarket).level,'alarm');
 });
-test('current-day historical candle is not labeled as close; market line and gap are independent',()=>{
+test('current-day quote stays numeric; chart contains only consensus and no market line',()=>{
   const m=fetcher.parseYahoo(marketFixture(),null,nowMarket);
-  const s=a.summarize(p,2027);const points=a.marketPoints(m,'2026-12-16');
-  assert.equal(points.length,2);assert.equal(points.at(-1).kind,'Letzter gemeldeter Kurs');
-  assert.match(a.chart(s,'2026-12-31',true,m),/mwcs-market-line/);
+  const s=a.summarize(p,2027);assert.equal(m.history.length,1);assert.equal(m.quote.date,'2027-01-05');
+  const chart=a.chart(s,'2026-12-31',true,m);
+  assert.doesNotMatch(chart,/mwcs-market-line|Tageskurse|7\.500,13/);
+  assert.equal((chart.match(/<path /g)||[]).length,1);
   const gap=a.quoteGap(s.mean,m.quote.value);same(gap.points,s.mean-m.quote.value);same(gap.pct,(s.mean/m.quote.value-1)*100);same(s.mean,116750/14);
 });
 test('older quote and malformed rows rejected; no stale overwrite',()=>{
@@ -109,3 +110,5 @@ test('older quote and malformed rows rejected; no stale overwrite',()=>{
   assert.throws(()=>fetcher.parseYahoo(f,m,nowMarket));
   const bad={...m,history:[{date:m.quote.date,close:7501}]};assert.throws(()=>a.validateMarket(bad));
 });
+
+test('manual complete research does not hide unavailable automatic bank monitor',()=>{const c=completedCheck();c.lastReview.method='manual';a.validate(c);const h=health(c);assert.equal(h.level,'alarm');assert.equal(h.n,14);assert.match(h.title,/Automatische Bankprüfung/);assert.match(h.detail,/14\/14 Ziele manuell/);});
