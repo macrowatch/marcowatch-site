@@ -48,8 +48,8 @@ function completedCheck(){
   return c;
 }
 const health=(c,err=false,now=checkNow,y=2027)=>a.sourceHealth(c,a.summarize(c,y),err,now);
-test('14 fresh individually verified checks are green even without a new target',()=>{
-  const c=completedCheck();a.validate(c);const h=health(c);assert.equal(h.level,'ok');assert.equal(h.n,14);assert.match(a.healthMarkup(h),/14\/14 Teams/);
+test('14 fresh individually verified checks stay silent even without a new target',()=>{
+  const c=completedCheck();a.validate(c);const h=health(c);assert.equal(h.level,'ok');assert.equal(h.n,14);assert.equal(a.healthMarkup(h),'');
   same(a.summarize(c,2027).mean,116750/14);
 });
 test('missed hourly runs alarm automatically at exactly three hours',()=>{
@@ -112,3 +112,15 @@ test('older quote and malformed rows rejected; no stale overwrite',()=>{
 });
 
 test('manual complete research does not hide unavailable automatic bank monitor',()=>{const c=completedCheck();c.lastReview.method='manual';a.validate(c);const h=health(c);assert.equal(h.level,'alarm');assert.equal(h.n,14);assert.match(h.title,/Automatische Bankprüfung/);assert.match(h.detail,/14\/14 Ziele manuell/);});
+
+test('only actual alarms render status hints for bank and market sources',()=>{
+  const c=completedCheck(), m=fetcher.parseYahoo(marketFixture(),null,nowMarket);
+  assert.equal(a.healthMarkup(a.sourceHealth(null,null,false)),'');
+  assert.equal(a.healthMarkup(health(c,false,checkNow,2026)),'');
+  assert.equal(a.healthMarkup(a.marketHealth(null,false,nowMarket)),'');
+  assert.equal(a.healthMarkup(a.marketHealth(m,false,nowMarket)),'');
+  for(const alarm of [a.sourceHealth(null,null,true),health(c,true),health(c,false,Date.parse(checkTime)+3*3600000),a.marketHealth(null,true,nowMarket),a.marketHealth(m,true,nowMarket),a.marketHealth(m,false,nowMarket+61*60000)]){
+    const html=a.healthMarkup(alarm);assert.match(html,/role="alert"/);assert.match(html,/ALARM/);
+  }
+  assert.equal(a.healthMarkup(health(c)),'');
+});

@@ -100,7 +100,8 @@
     return {...base,level:'ok',title:'Quellenprüfung aktuell · 14/14 Teams',detail:last+'. Stündliche Suche nach neuen öffentlichen Jahresendzielen; unveränderte Ziele bleiben bestehen.',chartDate:r.at.slice(0,10)};
   }
   function healthMarkup(h){
-    return '<div class="mwcs-health mwcs-health-'+h.level+'" role="'+(h.level==='alarm'?'alert':'status')+'"><strong>'+esc(h.title)+'</strong>'+(h.detail?'<div>'+esc(h.detail)+'</div>':'')+'</div>';
+    if(h.level!=='alarm')return '';
+    return '<div class="mwcs-health mwcs-health-alarm" role="alert"><strong>'+esc(h.title)+'</strong>'+(h.detail?'<div>'+esc(h.detail)+'</div>':'')+'</div>';
   }
   function validateMarket(p){
     if(!p||p.schema!=='macrowatch-sp500-market-v1'||!['ok','failed','initial'].includes(p.status)||!timeOk(p.checkedAt)||!Array.isArray(p.history))throw Error('Ungültiger Kursdatensatz');
@@ -175,8 +176,6 @@
       #mwSp500Consensus .mwcs-health strong,#mwcsDialog .mwcs-health strong{display:block;font-size:12px;margin-bottom:2px}
       #mwSp500Consensus .mwcs-health-alarm,#mwcsDialog .mwcs-health-alarm{border:2px solid #e86666;background:rgba(193,44,55,.12)}
       #mwSp500Consensus .mwcs-health-alarm strong,#mwcsDialog .mwcs-health-alarm strong{color:var(--bad,#e86666)}
-      #mwSp500Consensus .mwcs-health-ok,#mwcsDialog .mwcs-health-ok{border-color:var(--accent,#43a58e)}
-      #mwSp500Consensus .mwcs-health-ok strong,#mwcsDialog .mwcs-health-ok strong{color:var(--accent,#43a58e)}
       #mwSp500Consensus .mwcs-check{display:block;font-size:10px;color:var(--muted);margin-top:3px}
       #mwSp500Consensus .mwcs-check-bad{color:var(--bad,#e86666);font-weight:650}
       #mwSp500Consensus .mwcs-summary{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin:9px 0}
@@ -230,8 +229,7 @@
       +'<div class="mwcs-summary"><div class="mwcs-stat"><small class="mwcs-small">Median</small><strong>'+(s.n?fmt(s.median):'—')+'</strong></div><div class="mwcs-stat"><small class="mwcs-small">Niedrigstes Ziel</small><strong>'+(s.n?fmt(s.min):'—')+'</strong></div><div class="mwcs-stat"><small class="mwcs-small">Höchstes Ziel</small><strong>'+(s.n?fmt(s.max):'—')+'</strong></div></div>'
       +(!s.archive?'<div class="mwcs-tools"><button data-cs-mode="chronology" aria-pressed="'+(mode==='chronology')+'">Revisionen</button><button data-cs-mode="quarters" aria-pressed="'+(mode==='quarters')+'">Quartale</button><button data-cs-zoom aria-label="Konsenschart vergrößern">⤢</button></div>':'')
       +healthMarkup(h)+healthMarkup(mh)+'<div class="mwcs-chart">'+(mode==='quarters'&&!s.archive&&q.length?quarter:chart(s,checked))+'</div>'
-      +'<div class="mwcs-small">'+(s.archive?'Historischer Vergleich; keine aktualisierte Jahresendprognose.':'Stufenlinie: unverändertes Ziel bleibt konstant; Quartale zeigen belegte Revisionsstände, keine Quartalskursziele.')+'</div>'
-      +'<details '+(wasOpen?'open':'')+'><summary>Alle 14 Prognosen &amp; Quellen</summary>'+table(s,h)+'</details>';
+      +'<details '+(wasOpen?'open':'')+'><summary>Alle 14 Prognosen &amp; Quellen</summary><div class="mwcs-small">'+(s.archive?'Historischer Vergleich; keine aktualisierte Jahresendprognose.':'Stufenlinie: unverändertes Ziel bleibt konstant; Quartale zeigen belegte Revisionsstände, keine Quartalskursziele.')+'</div>'+table(s,h)+'</details>';
       panel.querySelector('[data-cs-year]')?.addEventListener('change',e=>{activeYear=Number(e.target.value);mode='chronology';render(panel,true)});
       panel.querySelectorAll('[data-cs-mode]').forEach(b=>b.addEventListener('click',()=>{mode=b.dataset.csMode;render(panel,true)}));
       panel.querySelector('[data-cs-zoom]')?.addEventListener('click',()=>zoom(s,checked,h));
@@ -240,7 +238,7 @@
     function zoom(s,checked,h){
       let dialog=d.getElementById('mwcsDialog');
       if(!dialog){dialog=d.createElement('dialog');dialog.id='mwcsDialog';d.body.appendChild(dialog);}
-      dialog.innerHTML='<div class="mwcs-head"><strong>S&amp;P 500 · Konsens '+s.year+'</strong><button type="button" data-cs-close>Schließen</button></div>'+healthMarkup(h)+healthMarkup(marketHealth(market,marketError))+quoteMarkup(market,s)+chart(s,checked,true)+'<p class="mwcs-small">Indexpunkte · belegte Jahresendziele · keine Kursvorhersage für einzelne Tage.</p>';
+      dialog.innerHTML='<div class="mwcs-head"><strong>S&amp;P 500 · Konsens '+s.year+'</strong><button type="button" data-cs-close>Schließen</button></div>'+healthMarkup(h)+healthMarkup(marketHealth(market,marketError))+quoteMarkup(market,s)+chart(s,checked,true);
       dialog.querySelector('[data-cs-close]').addEventListener('click',()=>dialog.close());
       if(!dialog.open)dialog.showModal();
     }
