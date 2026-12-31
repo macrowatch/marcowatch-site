@@ -77,3 +77,35 @@ test('invalid or duplicate check, missing URL, fabricated future status and abse
   c=completedCheck();assert.equal(health(c,false,Date.parse(checkTime)-6*60*1000).level,'alarm');
   c=completedCheck();delete c.lastReview.lastCompleteAt;assert.equal(health(c).level,'alarm');
 });
+const fetcher=require(path.join(__dirname,'fetch-sp500-market.cjs'));
+const marketLedger=JSON.parse(fs.readFileSync(path.join(base,'sp500-market.json'),'utf8'));
+const quoteTime=Date.parse('2027-01-05T16:30:00Z'), nowMarket=quoteTime+5*60*1000;
+const epoch=s=>Date.parse(s)/1000;
+function marketFixture(){
+  return {chart:{result:[{meta:{symbol:'^GSPC',instrumentType:'INDEX',currency:'USD',regularMarketPrice:7500.125,regularMarketTime:quoteTime/1000,currentTradingPeriod:{regular:{start:epoch('2027-01-05T14:30:00Z'),end:epoch('2027-01-05T21:00:00Z')}}},timestamp:[epoch('2027-01-04T14:30:00Z'),epoch('2027-01-05T14:30:00Z')],indicators:{quote:[{close:[7450.25,7500.25]}]}}],error:null}};
+}
+test('independent market snapshot remains valid; no ETF or futures substitution',()=>{
+  a.validateMarket(marketLedger);
+  const c=marketFixture();c.chart.result[0].meta.symbol='SPY';assert.throws(()=>fetcher.parseYahoo(c,null,nowMarket));
+  c.chart.result[0].meta.symbol='^GSPC';c.chart.result[0].meta.instrumentType='FUTURE';assert.throws(()=>fetcher.parseYahoo(c,null,nowMarket));
+});
+test('Yahoo quote timestamp and confirmed previous daily close parsed separately',()=>{
+  const m=fetcher.parseYahoo(marketFixture(),null,nowMarket);assert.equal(m.quote.value,7500.13);assert.equal(m.quote.at,'2027-01-05T16:30:00.000Z');assert.deepEqual(m.history,[{date:'2027-01-04',close:7450.25}]);
+  assert.equal(a.marketHealth(m,false,nowMarket).level,'ok');
+  assert.equal(a.marketHealth(m,false,nowMarket+61*60000).level,'alarm');
+  assert.equal(a.marketHealth({...m,status:'failed'},false,nowMarket).level,'alarm');
+  assert.equal(a.marketHealth(m,true,nowMarket).level,'alarm');
+});
+test('current-day historical candle is not labeled as close; market line and gap are independent',()=>{
+  const m=fetcher.parseYahoo(marketFixture(),null,nowMarket);
+  const s=a.summarize(p,2027);const points=a.marketPoints(m,'2026-12-16');
+  assert.equal(points.length,2);assert.equal(points.at(-1).kind,'Letzter gemeldeter Kurs');
+  assert.match(a.chart(s,'2026-12-31',true,m),/mwcs-market-line/);
+  const gap=a.quoteGap(s.mean,m.quote.value);same(gap.points,s.mean-m.quote.value);same(gap.pct,(s.mean/m.quote.value-1)*100);same(s.mean,116750/14);
+});
+test('older quote and malformed rows rejected; no stale overwrite',()=>{
+  const m=fetcher.parseYahoo(marketFixture(),null,nowMarket),f=marketFixture();
+  f.chart.result[0].meta.regularMarketTime-=3600;
+  assert.throws(()=>fetcher.parseYahoo(f,m,nowMarket));
+  const bad={...m,history:[{date:m.quote.date,close:7501}]};assert.throws(()=>a.validateMarket(bad));
+});
