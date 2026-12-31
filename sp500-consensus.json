@@ -1,0 +1,246 @@
+{
+  "schema": "macrowatch-sp500-consensus-v1",
+  "method": "equal-weight; fixed year-end target; 14 research desks; step history only on confirmed source dates",
+  "banks": [
+    {
+      "id": "oppenheimer",
+      "name": "Oppenheimer"
+    },
+    {
+      "id": "deutsche-bank",
+      "name": "Deutsche Bank"
+    },
+    {
+      "id": "morgan-stanley",
+      "name": "Morgan Stanley"
+    },
+    {
+      "id": "evercore-isi",
+      "name": "Evercore ISI"
+    },
+    {
+      "id": "citi",
+      "name": "Citigroup"
+    },
+    {
+      "id": "ubs-wealth",
+      "name": "UBS Wealth Management"
+    },
+    {
+      "id": "goldman-sachs",
+      "name": "Goldman Sachs"
+    },
+    {
+      "id": "jpmorgan",
+      "name": "JPMorgan"
+    },
+    {
+      "id": "hsbc",
+      "name": "HSBC"
+    },
+    {
+      "id": "ubs-research",
+      "name": "UBS Global Research"
+    },
+    {
+      "id": "jefferies",
+      "name": "Jefferies"
+    },
+    {
+      "id": "bnp-paribas",
+      "name": "BNP Paribas"
+    },
+    {
+      "id": "barclays",
+      "name": "Barclays"
+    },
+    {
+      "id": "bofa",
+      "name": "Bank of America"
+    }
+  ],
+  "archive": [
+    {
+      "year": 2026,
+      "label": "Ausgangsliste Ende 2025 (keine finalen 2026-Prognosen)",
+      "source": "Vom Nutzer bereitgestellte Liste; historischer Vergleich",
+      "url": "https://www.signumhq.com/en/sp500-forecast-2027",
+      "targets": {
+        "oppenheimer": 8100,
+        "deutsche-bank": 8000,
+        "morgan-stanley": 7800,
+        "evercore-isi": 7750,
+        "citi": 7700,
+        "ubs-wealth": 7700,
+        "goldman-sachs": 7600,
+        "jpmorgan": 7500,
+        "hsbc": 7500,
+        "ubs-research": 7500,
+        "jefferies": 7500,
+        "bnp-paribas": 7500,
+        "barclays": 7400,
+        "bofa": 7100
+      }
+    }
+  ],
+  "events": [
+    {
+      "year": 2027,
+      "bank": "bnp-paribas",
+      "target": 8100,
+      "sourceDate": "2026-12-04",
+      "source": "Reuters via TradingView",
+      "url": "https://www.tradingview.com/news/reuters.com,2026:newsml_L6N47F102:0-bnp-paribas-sees-s-p-500-at-8-100-stoxx-600-at-700-by-end-2027/",
+      "recordedAt": "2026-12-31T17:56:55Z"
+    },
+    {
+      "year": 2027,
+      "bank": "deutsche-bank",
+      "target": 9000,
+      "sourceDate": "2026-12-09",
+      "source": "Reuters-Factbox",
+      "url": "https://www.investing.com/news/economy-news/factboxmajor-brokerages-expect-sp-500-index-to-extend-gains-in-2027-5075763",
+      "recordedAt": "2026-12-31T17:56:55Z"
+    },
+    {
+      "year": 2027,
+      "bank": "morgan-stanley",
+      "target": 8700,
+      "sourceDate": "2026-12-09",
+      "source": "Reuters-Factbox",
+      "url": "https://www.investing.com/news/economy-news/factboxmajor-brokerages-expect-sp-500-index-to-extend-gains-in-2027-5075763",
+      "recordedAt": "2026-12-31T17:56:55Z"
+    },
+    {
+      "year": 2027,
+      "bank": "citi",
+      "target": 8300,
+      "sourceDate": "2026-12-09",
+      "source": "Reuters-Factbox",
+      "url": "https://www.investing.com/news/economy-news/factboxmajor-brokerages-expect-sp-500-index-to-extend-gains-in-2027-5075763",
+      "recordedAt": "2026-12-31T17:56:55Z"
+    },
+    {
+      "year": 2027,
+      "bank": "ubs-wealth",
+      "target": 8200,
+      "sourceDate": "2026-12-09",
+      "source": "Reuters-Factbox",
+      "url": "https://www.investing.com/news/economy-news/factboxmajor-brokerages-expect-sp-500-index-to-extend-gains-in-2027-5075763",
+      "recordedAt": "2026-12-31T17:56:55Z"
+    },
+    {
+      "year": 2027,
+      "bank": "goldman-sachs",
+      "target": 8700,
+      "sourceDate": "2026-12-09",
+      "source": "Reuters-Factbox",
+      "url": "https://www.investing.com/news/economy-news/factboxmajor-brokerages-expect-sp-500-index-to-extend-gains-in-2027-5075763",
+      "recordedAt": "2026-12-31T17:56:55Z"
+    },
+    {
+      "year": 2027,
+      "bank": "jpmorgan",
+      "target": 8200,
+      "sourceDate": "2026-12-09",
+      "source": "Reuters-Factbox",
+      "url": "https://www.investing.com/news/economy-news/factboxmajor-brokerages-expect-sp-500-index-to-extend-gains-in-2027-5075763",
+      "recordedAt": "2026-12-31T17:56:55Z"
+    },
+    {
+      "year": 2027,
+      "bank": "ubs-research",
+      "target": 8900,
+      "sourceDate": "2026-12-09",
+      "source": "Reuters-Factbox",
+      "url": "https://www.investing.com/news/economy-news/factboxmajor-brokerages-expect-sp-500-index-to-extend-gains-in-2027-5075763",
+      "recordedAt": "2026-12-31T17:56:55Z"
+    },
+    {
+      "year": 2027,
+      "bank": "jefferies",
+      "target": 9000,
+      "sourceDate": "2026-12-09",
+      "source": "Reuters-Factbox",
+      "url": "https://www.investing.com/news/economy-news/factboxmajor-brokerages-expect-sp-500-index-to-extend-gains-in-2027-5075763",
+      "recordedAt": "2026-12-31T17:56:55Z"
+    },
+    {
+      "year": 2027,
+      "bank": "barclays",
+      "target": 8700,
+      "sourceDate": "2026-12-09",
+      "source": "Reuters-Factbox",
+      "url": "https://www.investing.com/news/economy-news/factboxmajor-brokerages-expect-sp-500-index-to-extend-gains-in-2027-5075763",
+      "recordedAt": "2026-12-31T17:56:55Z"
+    },
+    {
+      "year": 2027,
+      "bank": "bofa",
+      "target": 7800,
+      "sourceDate": "2026-12-09",
+      "source": "Reuters-Factbox",
+      "url": "https://www.investing.com/news/economy-news/factboxmajor-brokerages-expect-sp-500-index-to-extend-gains-in-2027-5075763",
+      "recordedAt": "2026-12-31T17:56:55Z"
+    },
+    {
+      "year": 2027,
+      "bank": "jpmorgan",
+      "target": 7700,
+      "sourceDate": "2026-12-15",
+      "source": "Reuters",
+      "url": "https://www.investing.com/news/economy-news/jefferies-cuts-2027-sp-500-target-as-market-risks-mount-5086496",
+      "recordedAt": "2026-12-31T17:56:55Z"
+    },
+    {
+      "year": 2027,
+      "bank": "jefferies",
+      "target": 8200,
+      "sourceDate": "2026-12-15",
+      "source": "Reuters",
+      "url": "https://www.investing.com/news/economy-news/jefferies-cuts-2027-sp-500-target-as-market-risks-mount-5086496",
+      "recordedAt": "2026-12-31T17:56:55Z"
+    },
+    {
+      "year": 2027,
+      "bank": "evercore-isi",
+      "target": 7900,
+      "sourceDate": "2026-12-15",
+      "source": "Bloomberg TV · Transkript",
+      "url": "https://spoken.md/episode/bloomberg-surveillance-tv-december-15th-2026-1000807687989",
+      "recordedAt": "2026-12-31T17:56:55Z"
+    },
+    {
+      "year": 2027,
+      "bank": "hsbc",
+      "target": 8500,
+      "sourceDate": "2026-12-16",
+      "source": "Reuters-Factbox (aktualisiert)",
+      "url": "https://www.investing.com/news/economy-news/factboxmajor-brokerages-expect-sp-500-index-to-extend-gains-in-2027-5086810",
+      "recordedAt": "2026-12-31T17:56:55Z"
+    },
+    {
+      "year": 2027,
+      "bank": "oppenheimer",
+      "target": 8550,
+      "sourceDate": "2026-12-16",
+      "source": "Reuters-Factbox (aktualisiert)",
+      "url": "https://www.investing.com/news/economy-news/factboxmajor-brokerages-expect-sp-500-index-to-extend-gains-in-2027-5086810",
+      "recordedAt": "2026-12-31T17:56:55Z"
+    },
+    {
+      "year": 2027,
+      "bank": "ubs-wealth",
+      "target": 7700,
+      "sourceDate": "2026-12-18",
+      "source": "UBS CIO · Originalquelle",
+      "url": "https://www.ubs.com/global/en/wealthmanagement/insights/marketnews/article.4146439.html",
+      "recordedAt": "2026-12-31T17:56:55Z"
+    }
+  ],
+  "lastReview": {
+    "at": "2026-12-31T17:56:55Z",
+    "status": "initial_research",
+    "note": "2027: 14/14 Research-Teams mit datierten öffentlichen Quellen. Ende 2026 aktualisierte Ziele sind nicht Bestandteil der historischen Ausgangsliste."
+  }
+}

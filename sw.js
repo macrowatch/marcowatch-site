@@ -10,7 +10,7 @@ self.addEventListener('fetch', event => {
   if (request.method !== 'GET') return;
   const url = new URL(request.url);
   if (url.origin !== location.origin) return;
-  if (/(?:\/data\.json(?:\.gz)?|\/data-part-\d+\.txt|\/version\.json|\/freshness\.json|\/modellwahl61\.json|\/aktienverzeichnis\.json)$/.test(url.pathname)) {
+  if (/(?:\/data\.json(?:\.gz)?|\/data-part-\d+\.txt|\/version\.json|\/freshness\.json|\/modellwahl61\.json|\/aktienverzeichnis\.json|\/sp500-consensus\.json)$/.test(url.pathname)) {
     // Never combine old cached parts with a new dataset or cache a failed response.
     event.respondWith(fetch(request, {cache: 'no-store'}));
     return;

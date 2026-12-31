@@ -29,6 +29,8 @@ jobs:
           ref: main
       - name: Test overview loader
         run: node --test .github/scripts/test-overview.cjs
+      - name: Test S&P 500 consensus ledger and calculations
+        run: node --test .github/scripts/test-consensus.cjs
       - name: Assemble and verify complete overview data
         run: python3 .github/scripts/build-overview.py
       - name: Configure Pages
