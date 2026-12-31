@@ -14,6 +14,9 @@
   const validUrl=s=>{try{return new URL(s).protocol==='https:'}catch(e){return false}};
   const validTarget=n=>Number.isInteger(n)&&n>=1000&&n<=50000;
   const yearOk=y=>Number.isInteger(y)&&y>=2026&&y<=2100;
+  const MAX_CHECK_AGE=3*60*60*1000;
+  const timeOk=s=>typeof s==='string'&&Number.isFinite(Date.parse(s))&&/T.*(?:Z|[+-]\d{2}:\d{2})$/.test(s);
+  const timeDE=s=>timeOk(s)?new Date(s).toLocaleString('de-DE',{timeZone:'Europe/Berlin',day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit'})+' Uhr (Berlin)':'—';
   function validate(p){
     if(!p||p.schema!==SCHEMA||!Array.isArray(p.banks)||p.banks.length!==14||!Array.isArray(p.events)||!Array.isArray(p.archive))throw Error('Ungültiger Konsens-Datensatz');
     const ids=new Set(p.banks.map(b=>b.id));
@@ -28,7 +31,20 @@
     for(const a of p.archive){
       if(!yearOk(a.year)||!validUrl(a.url)||Object.keys(a.targets||{}).length!==14||[...ids].some(k=>!validTarget(a.targets[k])))throw Error('Ungültiger Archivstand');
     }
-    if(!p.lastReview||!Number.isFinite(Date.parse(p.lastReview.at)))throw Error('Fehlender Prüfzeitpunkt');
+    if(!p.lastReview||!timeOk(p.lastReview.at))throw Error('Fehlender Prüfzeitpunkt');
+    const review=p.lastReview;
+    if(review.checks!==undefined){
+      if(!['complete','partial','failed'].includes(review.status)||!Array.isArray(review.checks))throw Error('Ungültiger Quellenprüfstatus');
+      const checked=new Set();
+      for(const c of review.checks){
+        const id=c.year+'|'+c.bank;
+        if(!yearOk(c.year)||!ids.has(c.bank)||checked.has(id)||!['checked','unverified'].includes(c.status)||typeof c.note!=='string'||!c.note.trim()||(c.status==='checked'&&!validUrl(c.url))||(c.url!==undefined&&!validUrl(c.url)))throw Error('Ungültiger Einzelprüfstatus');
+        checked.add(id);
+      }
+    }
+    if(review.lastCompleteAt!==undefined){
+      if(!review.lastCompleteAt||typeof review.lastCompleteAt!=='object'||Array.isArray(review.lastCompleteAt)||Object.entries(review.lastCompleteAt).some(([y,t])=>!yearOk(Number(y))||!timeOk(t)||Date.parse(t)>Date.parse(review.at)))throw Error('Ungültige vollständige Prüfzeit');
+    }
     return p;
   }
   function stats(values){
@@ -55,6 +71,33 @@
     }
     const rows=p.banks.map(b=>{const e=latest.get(b.id);return {...b,target:e?.target??null,source:e?.source??null,url:e?.url??null,date:e?.sourceDate??null,delta:e?.delta??null}});
     return {year,archive:null,rows,points,revisions,...stats(rows.filter(r=>r.target!=null).map(r=>r.target))};
+  }
+  function sourceHealth(p,s,loadError=false,now=Date.now()){
+    if(!p)return {level:loadError?'alarm':'loading',title:loadError?'ALARM · Konsensdaten nicht erreichbar':'Konsensdaten werden geladen …',detail:loadError?'Automatischer Neuabruf in 5 Minuten. Keine Kursziele verfügbar.':'',checks:[],n:0};
+    const r=p.lastReview, age=now-Date.parse(r.at), checks=p.banks.map(b=>{
+      const c=(r.checks||[]).find(x=>x.year===s.year&&x.bank===b.id);
+      return {...b,status:c?.status==='checked'?'checked':'unverified',note:c?.note||'Kein aktueller Einzelprüfnachweis',url:c?.url};
+    });
+    const n=checks.filter(c=>c.status==='checked').length, missing=checks.filter(c=>c.status!=='checked').map(c=>c.name);
+    const last='Letzter veröffentlichter Prüflauf: '+timeDE(r.at);
+    const full=r.lastCompleteAt?.[s.year], fullLabel=full?'Letzte vollständige Prüfung: '+timeDE(full):'Noch keine vollständige automatische Prüfung nachgewiesen.';
+    const base={checks,n,last,fullLabel,chartDate:full?.slice(0,10)||s.points.at(-1)?.date};
+    if(loadError)return {...base,level:'alarm',title:'ALARM · Datenabruf fehlgeschlagen',detail:'Letzter geladener Stand; Verbindung, Datenformat oder Veröffentlichung fehlerhaft. '+last};
+    if(s.archive)return {...base,level:'archive',title:'Archiv · keine laufende Überwachung',detail:'Historische Ausgangsliste; automatische Prüfung gilt nur für aktive Zieljahre.'};
+    const reasons=[];
+    if(age< -5*60*1000)reasons.push('Prüfzeitpunkt liegt in der Zukunft');
+    else if(age>=MAX_CHECK_AGE)reasons.push('Seit mindestens 3 Stunden kein neuer Prüflauf veröffentlicht');
+    if(r.status==='failed')reasons.push('Letzter Prüflauf fehlgeschlagen');
+    if(!Array.isArray(r.checks))reasons.push('Stündliche Einzelprüfung noch nicht bestätigt');
+    if(n!==14)reasons.push(n+'/14 Quellenprüfungen erfolgreich; offen: '+missing.join(', '));
+    if(s.n!==14)reasons.push(s.n+'/14 gültige Jahresendziele');
+    if(n===14&&s.n===14&&(!full||full!==r.at))reasons.push('Vollständiger Prüfnachweis fehlt');
+    if(r.status!=='complete'&&n===14)reasons.push('Prüflauf nicht vollständig bestätigt');
+    if(reasons.length)return {...base,level:'alarm',title:'ALARM · Quellenprüfung nicht vollständig/aktuell',detail:reasons.join(' · ')+'. '+last+'. '+fullLabel};
+    return {...base,level:'ok',title:'Quellenprüfung aktuell · 14/14 Teams',detail:last+'. Stündliche Suche nach neuen öffentlichen Jahresendzielen; unveränderte Ziele bleiben bestehen.',chartDate:r.at.slice(0,10)};
+  }
+  function healthMarkup(h){
+    return '<div class="mwcs-health mwcs-health-'+h.level+'" role="'+(h.level==='alarm'?'alert':'status')+'"><strong>'+esc(h.title)+'</strong>'+(h.detail?'<div>'+esc(h.detail)+'</div>':'')+'</div>';
   }
   function quarterSnapshots(points){
     const q=new Map();
@@ -89,6 +132,14 @@
       #mwSp500Consensus .mwcs-title{font-size:14px;font-weight:650;color:var(--text)}
       #mwSp500Consensus .mwcs-value{font-size:27px;font-weight:750;line-height:1.15;letter-spacing:-.03em;color:var(--accent)}
       #mwSp500Consensus .mwcs-small,#mwcsDialog .mwcs-small{font-size:11px;color:var(--muted);line-height:1.4}
+      #mwSp500Consensus .mwcs-health,#mwcsDialog .mwcs-health{border:1px solid var(--cs-border);border-radius:8px;padding:8px 10px;margin:9px 0;font-size:11px;line-height:1.45;overflow-wrap:anywhere}
+      #mwSp500Consensus .mwcs-health strong,#mwcsDialog .mwcs-health strong{display:block;font-size:12px;margin-bottom:2px}
+      #mwSp500Consensus .mwcs-health-alarm,#mwcsDialog .mwcs-health-alarm{border:2px solid #e86666;background:rgba(193,44,55,.12)}
+      #mwSp500Consensus .mwcs-health-alarm strong,#mwcsDialog .mwcs-health-alarm strong{color:var(--bad,#e86666)}
+      #mwSp500Consensus .mwcs-health-ok,#mwcsDialog .mwcs-health-ok{border-color:var(--accent,#43a58e)}
+      #mwSp500Consensus .mwcs-health-ok strong,#mwcsDialog .mwcs-health-ok strong{color:var(--accent,#43a58e)}
+      #mwSp500Consensus .mwcs-check{display:block;font-size:10px;color:var(--muted);margin-top:3px}
+      #mwSp500Consensus .mwcs-check-bad{color:var(--bad,#e86666);font-weight:650}
       #mwSp500Consensus .mwcs-summary{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin:9px 0}
       #mwSp500Consensus .mwcs-stat{padding:7px;border:1px solid var(--cs-border);border-radius:8px;min-width:0}
       #mwSp500Consensus .mwcs-stat strong{font-size:14px;display:block;white-space:nowrap;font-variant-numeric:tabular-nums}
@@ -114,21 +165,24 @@
     `;
     const style=d.createElement('style');style.textContent=css;d.head.appendChild(style);
     function defaultYear(){const ys=years(payload);return ys.find(y=>!payload.archive.some(a=>a.year===y)&&summarize(payload,y).n===14)??ys[0]}
-    function table(s){
+    function table(s,h){
       const rows=s.rows.slice().sort((a,b)=>(b.target??-1)-(a.target??-1)||a.name.localeCompare(b.name));
       return '<div class="mwcs-table-wrap"><table><thead><tr><th>Research-Team</th><th>Ziel</th><th>Revision / Quelle</th></tr></thead><tbody>'+rows.map(r=>{
         const delta=r.delta==null?'':(r.delta>0?'+':'')+fmt(r.delta)+' P.';
-        return '<tr><td>'+esc(r.name)+'</td><td>'+(r.target==null?'—':fmt(r.target))+'</td><td>'+(delta?'<span class="'+(r.delta<0?'mwcs-down':'mwcs-up')+'">'+esc(delta)+'</span> · ':'')+(r.url?'<a target="_blank" rel="noopener noreferrer" href="'+esc(r.url)+'">'+esc(r.date?dateDE(r.date):'Ausgangsliste')+'</a>':'Kein Beleg')+'</td></tr>';
+        const c=h.checks.find(c=>c.id===r.id);
+        const verification=s.archive?'':'<span class="mwcs-check '+(c?.status==='checked'?'':'mwcs-check-bad')+'">'+(c?.status==='checked'?'Geprüft':'Prüfung offen')+(c?.note?' · '+esc(c.note):'')+(c?.url?' · <a target="_blank" rel="noopener noreferrer" href="'+esc(c.url)+'">Prüfquelle</a>':'')+'</span>';
+        return '<tr><td>'+esc(r.name)+'</td><td>'+(r.target==null?'—':fmt(r.target))+'</td><td>'+(delta?'<span class="'+(r.delta<0?'mwcs-down':'mwcs-up')+'">'+esc(delta)+'</span> · ':'')+(r.url?'<a target="_blank" rel="noopener noreferrer" href="'+esc(r.url)+'">'+esc(r.date?dateDE(r.date):'Ausgangsliste')+'</a>':'Kein Beleg')+verification+'</td></tr>';
       }).join('')+'</tbody></table></div>';
     }
     function render(panel,force=false){
-      const key=[dataVersion,activeYear,mode,loadError].join(':');
+      if(payload&&!years(payload).includes(activeYear))activeYear=defaultYear();
+      const s=payload?summarize(payload,activeYear):null,h=sourceHealth(payload,s,loadError);
+      const key=[dataVersion,activeYear,mode,loadError,h.level,h.title,h.detail].join(':');
       if(!force&&panel===lastPanel&&renderedKey===key)return;
       const wasOpen=panel.querySelector('details')?.open??false;
       lastPanel=panel;renderedKey=key;
-      if(!payload){panel.innerHTML='<div class="mwcs-title">S&amp;P 500 · Wall-Street-Konsens</div><p class="mwcs-empty">'+(loadError?'Konsensdaten derzeit nicht erreichbar.':'Konsensdaten werden geladen …')+'</p>';return;}
-      if(!years(payload).includes(activeYear))activeYear=defaultYear();
-      const s=summarize(payload,activeYear),checked=payload.lastReview.at.slice(0,10),last=s.points.at(-1);
+      if(!payload){panel.innerHTML='<div class="mwcs-title">S&amp;P 500 · Wall-Street-Konsens</div>'+healthMarkup(h);return;}
+      const checked=h.chartDate,last=s.points.at(-1);
       const opts=years(payload).map(y=>'<option value="'+y+'" '+(y===activeYear?'selected':'')+'>'+y+(payload.archive.some(a=>a.year===y)?' · Ausgangsliste':' · Jahresende')+'</option>').join('');
       const q=quarterSnapshots(s.points);
       const quarter='<div class="mwcs-table-wrap"><table><thead><tr><th>Revisionsquartal</th><th>Letzter belegter Konsens</th><th>Quellenstand</th></tr></thead><tbody>'+q.map(p=>'<tr><td>'+esc(p.quarter)+'</td><td>'+fmt(p.mean,2)+'</td><td>'+dateDE(p.date)+'</td></tr>').join('')+'</tbody></table></div>';
@@ -136,18 +190,18 @@
       +'<div class="mwcs-value">'+(s.n?fmt(s.mean,2)+' P.':'—')+'</div><div class="mwcs-small">'+s.n+'/14 Research-Teams'+(s.archive?' · '+esc(s.archive.label):last?' · vollständiger Konsens seit '+dateDE(s.points[0].date):' · vorläufig, nicht vergleichbar')+'</div>'
       +'<div class="mwcs-summary"><div class="mwcs-stat"><small class="mwcs-small">Median</small><strong>'+(s.n?fmt(s.median):'—')+'</strong></div><div class="mwcs-stat"><small class="mwcs-small">Niedrigstes Ziel</small><strong>'+(s.n?fmt(s.min):'—')+'</strong></div><div class="mwcs-stat"><small class="mwcs-small">Höchstes Ziel</small><strong>'+(s.n?fmt(s.max):'—')+'</strong></div></div>'
       +(!s.archive?'<div class="mwcs-tools"><button data-cs-mode="chronology" aria-pressed="'+(mode==='chronology')+'">Revisionen</button><button data-cs-mode="quarters" aria-pressed="'+(mode==='quarters')+'">Quartale</button><button data-cs-zoom aria-label="Konsenschart vergrößern">⤢</button></div>':'')
-      +'<div class="mwcs-chart">'+(mode==='quarters'&&!s.archive&&q.length?quarter:chart(s,checked))+'</div>'
+      +healthMarkup(h)+'<div class="mwcs-chart">'+(mode==='quarters'&&!s.archive&&q.length?quarter:chart(s,checked))+'</div>'
       +'<div class="mwcs-small">'+(s.archive?'Historischer Vergleich; keine aktualisierte Jahresendprognose.':'Stufenlinie: unverändertes Ziel bleibt konstant; Quartale zeigen belegte Revisionsstände, keine Quartalskursziele.')+'</div>'
-      +'<div class="mwcs-small">Letzte veröffentlichte Quellenprüfung: '+dateDE(checked)+(loadError?' · Abruf fehlgeschlagen, letzter geladener Stand':'')+'</div>'
-      +'<details '+(wasOpen?'open':'')+'><summary>Alle 14 Prognosen &amp; Quellen</summary>'+table(s)+'</details>';
+      +'<details '+(wasOpen?'open':'')+'><summary>Alle 14 Prognosen &amp; Quellen</summary>'+table(s,h)+'</details>';
       panel.querySelector('[data-cs-year]')?.addEventListener('change',e=>{activeYear=Number(e.target.value);mode='chronology';render(panel,true)});
       panel.querySelectorAll('[data-cs-mode]').forEach(b=>b.addEventListener('click',()=>{mode=b.dataset.csMode;render(panel,true)}));
-      panel.querySelector('[data-cs-zoom]')?.addEventListener('click',()=>zoom(s,checked));
+      panel.querySelector('[data-cs-zoom]')?.addEventListener('click',()=>zoom(s,checked,h));
+      if(d.getElementById('mwcsDialog')?.open)zoom(s,checked,h);
     }
-    function zoom(s,checked){
+    function zoom(s,checked,h){
       let dialog=d.getElementById('mwcsDialog');
       if(!dialog){dialog=d.createElement('dialog');dialog.id='mwcsDialog';d.body.appendChild(dialog);}
-      dialog.innerHTML='<div class="mwcs-head"><strong>S&amp;P 500 · Konsens '+s.year+'</strong><button type="button" data-cs-close>Schließen</button></div>'+chart(s,checked,true)+'<p class="mwcs-small">Indexpunkte · belegte Jahresendziele · keine Kursvorhersage für einzelne Tage.</p>';
+      dialog.innerHTML='<div class="mwcs-head"><strong>S&amp;P 500 · Konsens '+s.year+'</strong><button type="button" data-cs-close>Schließen</button></div>'+healthMarkup(h)+chart(s,checked,true)+'<p class="mwcs-small">Indexpunkte · belegte Jahresendziele · keine Kursvorhersage für einzelne Tage.</p>';
       dialog.querySelector('[data-cs-close]').addEventListener('click',()=>dialog.close());
       if(!dialog.open)dialog.showModal();
     }
@@ -160,26 +214,25 @@
     }
     async function load(){
       if(loading)return;loading=true;
+      const ctrl=new w.AbortController(), timeout=w.setTimeout(()=>ctrl.abort(),15000);
       try{
-        const endpoint=new URL('./sp500-consensus.json',w.location.href);
-        const canonical='https://macrowatch.github.io/marcowatch-site/sp500-consensus.json';
+        const endpoint=new URL('https://macrowatch.github.io/marcowatch-site/sp500-consensus.json');
         endpoint.searchParams.set('ts',String(Date.now()));
-        let r=await w.fetch(endpoint.href,{cache:'no-store'});
-        if(!r.ok&&endpoint.pathname!=='/marcowatch-site/sp500-consensus.json')r=await w.fetch(canonical+'?ts='+Date.now(),{cache:'no-store'});
+        const r=await w.fetch(endpoint.href,{cache:'no-store',signal:ctrl.signal});
         if(!r.ok)throw Error('HTTP '+r.status);
         const next=validate(await r.json());
         if(JSON.stringify(payload)!==JSON.stringify(next)){payload=next;dataVersion++;if(activeYear==null)activeYear=defaultYear();}
         loadError=false;
       }catch(e){loadError=true;console.warn('S&P 500-Konsens:',e.message)}
-      finally{loading=false;mount()}
+      finally{w.clearTimeout(timeout);loading=false;mount()}
     }
     function init(){
       let queued=false;
       new w.MutationObserver(()=>{if(!queued){queued=true;w.requestAnimationFrame(()=>{queued=false;mount()})}}).observe(d.body,{subtree:true,childList:true});
-      mount();load();w.setInterval(load,5*60*1000);
+      mount();load();w.setInterval(load,5*60*1000);w.setInterval(mount,60*1000);
       d.addEventListener('visibilitychange',()=>{if(!d.hidden)load()});
     }
     if(d.readyState==='loading')d.addEventListener('DOMContentLoaded',init,{once:true});else init();
   }
-  return {validate,stats,years,summarize,quarterSnapshots,chart,start};
+  return {validate,stats,years,summarize,quarterSnapshots,chart,sourceHealth,healthMarkup,start};
 });

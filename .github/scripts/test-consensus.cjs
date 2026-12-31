@@ -41,3 +41,39 @@ test('malformed dates / unsafe links / duplicate source event fail validation',(
   }
   const c=structuredClone(p);c.events.push(c.events[0]);assert.throws(()=>a.validate(c));
 });
+const checkTime='2027-01-05T12:15:00Z', checkNow=Date.parse(checkTime)+5*60*1000;
+function completedCheck(){
+  const c=structuredClone(p);
+  c.lastReview={at:checkTime,status:'complete',note:'All desks researched',checks:c.banks.map(b=>({year:2027,bank:b.id,status:'checked',note:'No newer verified revision',url:'https://example.com/verified'})),lastCompleteAt:{'2027':checkTime}};
+  return c;
+}
+const health=(c,err=false,now=checkNow,y=2027)=>a.sourceHealth(c,a.summarize(c,y),err,now);
+test('14 fresh individually verified checks are green even without a new target',()=>{
+  const c=completedCheck();a.validate(c);const h=health(c);assert.equal(h.level,'ok');assert.equal(h.n,14);assert.match(a.healthMarkup(h),/14\/14 Teams/);
+  same(a.summarize(c,2027).mean,116750/14);
+});
+test('missed hourly runs alarm automatically at exactly three hours',()=>{
+  const c=completedCheck(),t=Date.parse(checkTime);assert.equal(health(c,false,t+3*3600000-1).level,'ok');
+  const h=health(c,false,t+3*3600000);assert.equal(h.level,'alarm');assert.match(h.detail,/3 Stunden/);assert.match(a.healthMarkup(h),/role="alert"/);
+});
+test('one inaccessible desk alarms immediately, preserves targets and last completed chart date',()=>{
+  const c=completedCheck();c.lastReview.at='2027-01-05T13:15:00Z';c.lastReview.status='partial';
+  const b=c.lastReview.checks.find(x=>x.bank==='ubs-wealth');b.status='unverified';delete b.url;b.note='Quelle nicht erreichbar';a.validate(c);
+  const h=health(c,false,Date.parse(c.lastReview.at));assert.equal(h.level,'alarm');assert.equal(h.n,13);assert.match(h.detail,/UBS Wealth Management/);
+  assert.equal(h.chartDate,'2027-01-05');same(a.summarize(c,2027).mean,116750/14);
+});
+test('network/format outage alarms with or without previously loaded ledger',()=>{
+  const c=completedCheck();assert.match(health(c,true).title,/Datenabruf fehlgeschlagen/);
+  assert.equal(a.sourceHealth(null,null,true).level,'alarm');assert.equal(a.sourceHealth(null,null,false).level,'loading');
+});
+test('legacy initial status is not a successful hourly review, archive is not monitored',()=>{
+  assert.equal(health(p).level,'alarm');assert.equal(health(p,false,checkNow,2026).level,'archive');
+  const c=completedCheck();c.lastReview.checks.pop();assert.equal(health(c).level,'alarm');
+  const c2=completedCheck();c2.events=c2.events.filter(e=>e.bank!=='bofa');assert.equal(health(c2).level,'alarm');
+});
+test('invalid or duplicate check, missing URL, fabricated future status and absent full proof cannot turn green',()=>{
+  let c=completedCheck();c.lastReview.checks.push(c.lastReview.checks[0]);assert.throws(()=>a.validate(c));
+  c=completedCheck();delete c.lastReview.checks[0].url;assert.throws(()=>a.validate(c));
+  c=completedCheck();assert.equal(health(c,false,Date.parse(checkTime)-6*60*1000).level,'alarm');
+  c=completedCheck();delete c.lastReview.lastCompleteAt;assert.equal(health(c).level,'alarm');
+});
