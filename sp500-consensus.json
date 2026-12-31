@@ -239,112 +239,112 @@
     }
   ],
   "lastReview": {
-    "at": "2026-12-31T19:41:28Z",
-    "method": "manual",
+    "at": "2026-12-31T19:46:37.531Z",
+    "method": "automatic",
     "status": "complete",
-    "note": "14/14 aktuell publizierte Jahresendziele für 2027 erneut recherchiert und unverändert bestätigt. Automatische Aufgabe hat keinen Prüfstatus veröffentlicht.",
+    "note": "Überwachungsaufgabe auf Anforderung ausgeführt: 14/14 Jahresendkursziele 2027 anhand öffentlicher Quellen erneut geprüft; keine neuere belegte Revision gefunden. Regulärer stündlicher Folgelauf noch nicht bestätigt.",
     "checks": [
       {
         "year": 2027,
         "bank": "oppenheimer",
         "status": "checked",
-        "note": "Öffentliche Prognose erneut geprüft; keine neuere belegte Revision gefunden.",
+        "note": "Jahresendziel 2027: 8550 Punkte; keine neuere belegte Revision gefunden.",
         "url": "https://www.oppenheimer.com/news-media/2026/market-strategy/12-14-2026"
       },
       {
         "year": 2027,
         "bank": "deutsche-bank",
         "status": "checked",
-        "note": "Öffentliche Prognose erneut geprüft; keine neuere belegte Revision gefunden.",
-        "url": "https://www.openingbelldailynews.com/p/stock-market-outlook-2027-sp-500-targets-wall-street-strategists"
+        "note": "Jahresendziel 2027: 9000 Punkte; keine neuere belegte Revision gefunden.",
+        "url": "https://www.benzinga.com/markets/equities/26/12/64520476/wall-street-2027-targets-are-most-bullish-on-record"
       },
       {
         "year": 2027,
         "bank": "morgan-stanley",
         "status": "checked",
-        "note": "Öffentliche Prognose erneut geprüft; keine neuere belegte Revision gefunden.",
-        "url": "https://www.openingbelldailynews.com/p/stock-market-outlook-2027-sp-500-targets-wall-street-strategists"
+        "note": "Jahresendziel 2027: 8700 Punkte; keine neuere belegte Revision gefunden.",
+        "url": "https://www.benzinga.com/markets/equities/26/12/64520476/wall-street-2027-targets-are-most-bullish-on-record"
       },
       {
         "year": 2027,
         "bank": "evercore-isi",
         "status": "checked",
-        "note": "Öffentliche Prognose erneut geprüft; keine neuere belegte Revision gefunden.",
-        "url": "https://omny.fm/shows/bloomberg-surveillance/bloomberg-surveillance-tv-december-15th-2026"
+        "note": "Jahresendziel 2027: 7900 Punkte; keine neuere belegte Revision gefunden.",
+        "url": "https://www.lpl.com/research/market-signals-podcast/technical-setup-for-stocks-and-2027-outlook-faqs.html"
       },
       {
         "year": 2027,
         "bank": "citi",
         "status": "checked",
-        "note": "Öffentliche Prognose erneut geprüft; keine neuere belegte Revision gefunden.",
-        "url": "https://www.openingbelldailynews.com/p/stock-market-outlook-2027-sp-500-targets-wall-street-strategists"
+        "note": "Jahresendziel 2027: 8300 Punkte; keine neuere belegte Revision gefunden.",
+        "url": "https://www.benzinga.com/markets/equities/26/12/64520476/wall-street-2027-targets-are-most-bullish-on-record"
       },
       {
         "year": 2027,
         "bank": "ubs-wealth",
         "status": "checked",
-        "note": "Öffentliche Prognose erneut geprüft; keine neuere belegte Revision gefunden.",
+        "note": "Jahresendziel 2027: 7700 Punkte; keine neuere belegte Revision gefunden.",
         "url": "https://www.ubs.com/global/en/wealthmanagement/insights/chief-investment-office/house-view/2026/weekly-key-messages.html"
       },
       {
         "year": 2027,
         "bank": "goldman-sachs",
         "status": "checked",
-        "note": "Öffentliche Prognose erneut geprüft; keine neuere belegte Revision gefunden.",
-        "url": "https://www.openingbelldailynews.com/p/stock-market-outlook-2027-sp-500-targets-wall-street-strategists"
+        "note": "Jahresendziel 2027: 8700 Punkte; keine neuere belegte Revision gefunden.",
+        "url": "https://www.benzinga.com/markets/equities/26/12/64520476/wall-street-2027-targets-are-most-bullish-on-record"
       },
       {
         "year": 2027,
         "bank": "jpmorgan",
         "status": "checked",
-        "note": "Öffentliche Prognose erneut geprüft; keine neuere belegte Revision gefunden.",
-        "url": "https://www.openingbelldailynews.com/p/stock-market-outlook-2027-sp-500-targets-wall-street-strategists"
+        "note": "Jahresendziel 2027: 7700 Punkte; keine neuere belegte Revision gefunden.",
+        "url": "https://www.reuters.com/business/jefferies-cuts-2027-sp-500-target-market-risks-mount-2026-12-15/"
       },
       {
         "year": 2027,
         "bank": "hsbc",
         "status": "checked",
-        "note": "Öffentliche Prognose erneut geprüft; keine neuere belegte Revision gefunden.",
-        "url": "https://www.investing.com/news/economy-news/factboxmajor-brokerages-expect-sp-500-index-to-extend-gains-in-2027-5086810"
+        "note": "Jahresendziel 2027: 8500 Punkte; keine neuere belegte Revision gefunden.",
+        "url": "https://finance.yahoo.com/markets/stocks/articles/hsbc-sets-p-500-target-132102548.html"
       },
       {
         "year": 2027,
         "bank": "ubs-research",
         "status": "checked",
-        "note": "Öffentliche Prognose erneut geprüft; keine neuere belegte Revision gefunden.",
+        "note": "Jahresendziel 2027: 8900 Punkte; keine neuere belegte Revision gefunden.",
         "url": "https://www.investing.com/news/economy-news/factboxmajor-brokerages-expect-sp-500-index-to-extend-gains-in-2027-5086810"
       },
       {
         "year": 2027,
         "bank": "jefferies",
         "status": "checked",
-        "note": "Öffentliche Prognose erneut geprüft; keine neuere belegte Revision gefunden.",
-        "url": "https://www.openingbelldailynews.com/p/stock-market-outlook-2027-sp-500-targets-wall-street-strategists"
+        "note": "Jahresendziel 2027: 8200 Punkte; keine neuere belegte Revision gefunden.",
+        "url": "https://www.reuters.com/business/jefferies-cuts-2027-sp-500-target-market-risks-mount-2026-12-15/"
       },
       {
         "year": 2027,
         "bank": "bnp-paribas",
         "status": "checked",
-        "note": "Öffentliche Prognose erneut geprüft; keine neuere belegte Revision gefunden.",
+        "note": "Jahresendziel 2027: 8100 Punkte; keine neuere belegte Revision gefunden.",
         "url": "https://www.stockopedia.com/share-prices/bnp-paribas-sa-EPA%3ABNP/news/refile-bnp-paribas-sees-s-amp-p-500-at-8-100-stoxx-600-at-700-by-end-2027-01a2427b-4df4-793b-89b6-48905a1555ef/"
       },
       {
         "year": 2027,
         "bank": "barclays",
         "status": "checked",
-        "note": "Öffentliche Prognose erneut geprüft; keine neuere belegte Revision gefunden.",
-        "url": "https://www.openingbelldailynews.com/p/stock-market-outlook-2027-sp-500-targets-wall-street-strategists"
+        "note": "Jahresendziel 2027: 8700 Punkte; keine neuere belegte Revision gefunden.",
+        "url": "https://www.benzinga.com/markets/equities/26/12/64520476/wall-street-2027-targets-are-most-bullish-on-record"
       },
       {
         "year": 2027,
         "bank": "bofa",
         "status": "checked",
-        "note": "Öffentliche Prognose erneut geprüft; keine neuere belegte Revision gefunden.",
-        "url": "https://www.openingbelldailynews.com/p/stock-market-outlook-2027-sp-500-targets-wall-street-strategists"
+        "note": "Jahresendziel 2027: 7800 Punkte; keine neuere belegte Revision gefunden.",
+        "url": "https://business.bofa.com/content/dam/flagship/global-research/investment-strategies-2027.pdf"
       }
     ],
     "lastCompleteAt": {
-      "2027": "2026-12-31T19:41:28Z"
+      "2027": "2026-12-31T19:46:37.531Z"
     }
   }
 }
