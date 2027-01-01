@@ -31,6 +31,8 @@ jobs:
         run: node --test .github/scripts/test-overview.cjs
       - name: Test S&P 500 consensus ledger and calculations
         run: node --test .github/scripts/test-consensus.cjs
+      - name: Test US inflation consensus
+        run: node --test .github/scripts/test-inflation-consensus.cjs
       - name: Assemble and verify complete overview data
         run: python3 .github/scripts/build-overview.py
       - name: Configure Pages

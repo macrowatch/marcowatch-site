@@ -1,0 +1,146 @@
+{
+  "schema": "macrowatch-us-cpi-consensus-v1",
+  "metric": "US headline CPI, quarterly year-on-year percent change",
+  "checkedAt": "2027-01-01T19:58:00Z",
+  "sources": [
+    {
+      "id": "td",
+      "name": "TD Economics",
+      "check": "verified",
+      "releases": [
+        {
+          "date": "2026-12",
+          "url": "https://economics.td.com/domains/economics.td.com/documents/reports/qef/2026-dec/QEF_December2026_US.pdf#page=8",
+          "quarters": {
+            "2027-Q1": 2.7,
+            "2027-Q2": 1.7,
+            "2027-Q3": 1.7,
+            "2027-Q4": 1.6,
+            "2028-Q1": 2,
+            "2028-Q2": 2.1,
+            "2028-Q3": 2.1,
+            "2028-Q4": 2.2
+          }
+        }
+      ]
+    },
+    {
+      "id": "ing",
+      "name": "ING",
+      "check": "verified",
+      "releases": [
+        {
+          "date": "2026-12",
+          "url": "https://think.ing.com/uploads/reports/Monthly_December_2026_%28005%29.pdf#page=31",
+          "quarters": {
+            "2027-Q1": 3.1,
+            "2027-Q2": 2.2,
+            "2027-Q3": 2.2,
+            "2027-Q4": 1.9,
+            "2028-Q1": 2,
+            "2028-Q2": 2.2,
+            "2028-Q3": 2,
+            "2028-Q4": 2
+          }
+        }
+      ]
+    },
+    {
+      "id": "rbc",
+      "name": "RBC Economics",
+      "check": "verified",
+      "releases": [
+        {
+          "date": "2026-12",
+          "url": "https://www.rbc.com/en/economics/wp-content/uploads/sites/23/2026/12/Forecast-Q4-26-CA-US.pdf#page=2",
+          "quarters": {
+            "2027-Q1": 3.1,
+            "2027-Q2": 2.1,
+            "2027-Q3": 2.2,
+            "2027-Q4": 1.8
+          }
+        }
+      ]
+    },
+    {
+      "id": "scotia",
+      "name": "Scotiabank",
+      "check": "verified",
+      "releases": [
+        {
+          "date": "2026-12-10",
+          "url": "https://www.scotiabank.com/content/dam/scotiabank/sub-brands/scotiabank-economics/english/documents/forecast-tables/forecast20261210.pdf#page=6",
+          "quarters": {
+            "2027-Q1": 4.2,
+            "2027-Q2": 3.6,
+            "2027-Q3": 2.9,
+            "2027-Q4": 2.5,
+            "2028-Q1": 2.2,
+            "2028-Q2": 2.2,
+            "2028-Q3": 2.2,
+            "2028-Q4": 2.2
+          }
+        }
+      ]
+    },
+    {
+      "id": "wells",
+      "name": "Wells Fargo Economics",
+      "check": "uncertain",
+      "releases": [
+        {
+          "date": "2026-11-13",
+          "url": "https://externalcontent.blob.core.windows.net/pdfs/WellsFargo13112026.pdf#page=2",
+          "quarters": {
+            "2027-Q1": 3.6,
+            "2027-Q2": 2.4,
+            "2027-Q3": 2.4,
+            "2027-Q4": 1.9
+          }
+        }
+      ]
+    },
+    {
+      "id": "danske",
+      "name": "Danske Bank",
+      "check": "verified",
+      "releases": [
+        {
+          "date": "2026-12-03",
+          "url": "https://research.danskebank.com/link/ResearchUS031226/%24file/Research%20US_031226.pdf#page=3",
+          "quarters": {
+            "2027-Q1": 3.4,
+            "2027-Q2": 2.4,
+            "2027-Q3": 2.4,
+            "2027-Q4": 1.8,
+            "2028-Q1": 2.1,
+            "2028-Q2": 2,
+            "2028-Q3": 2,
+            "2028-Q4": 2.2
+          }
+        }
+      ]
+    },
+    {
+      "id": "fannie",
+      "name": "Fannie Mae",
+      "check": "verified",
+      "releases": [
+        {
+          "date": "2026-12",
+          "url": "https://www.fanniemae.com/media/58681/display#page=1",
+          "quarters": {
+            "2027-Q1": 3,
+            "2027-Q2": 1.9,
+            "2027-Q3": 1.9,
+            "2027-Q4": 1.4,
+            "2028-Q1": 1.7,
+            "2028-Q2": 1.8,
+            "2028-Q3": 2,
+            "2028-Q4": 2.1
+          }
+        }
+      ]
+    }
+  ]
+}
