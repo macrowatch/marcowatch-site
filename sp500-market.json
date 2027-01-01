@@ -1,7 +1,7 @@
 {
   "schema": "macrowatch-sp500-market-v1",
   "status": "ok",
-  "checkedAt": "2027-01-01T21:49:24.213Z",
+  "checkedAt": "2027-01-01T22:12:38.508Z",
   "quote": {
     "symbol": "^GSPC",
     "value": 7265.61,
