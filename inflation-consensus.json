@@ -23,7 +23,9 @@
           }
         }
       ],
-      "checkedAt": "2027-01-01T20:04:50.368Z"
+      "checkedAt": "2027-01-01T20:04:50.368Z",
+      "directCheck": "failed",
+      "directError": "TD US quarterly table ambiguous or missing"
     },
     {
       "id": "ing",
@@ -43,9 +45,23 @@
             "2028-Q3": 2,
             "2028-Q4": 2
           }
+        },
+        {
+          "date": "2026-12-10",
+          "url": "https://think.ing.com/forecasts/",
+          "quarters": {
+            "2026-Q3": 3.5,
+            "2026-Q4": 3.8,
+            "2027-Q1": 3.1,
+            "2027-Q2": 2.2,
+            "2027-Q3": 2.2,
+            "2027-Q4": 1.9
+          },
+          "recordedAt": "2027-01-01T20:17:52.164788+00:00"
         }
       ],
-      "checkedAt": "2027-01-01T20:04:50.368Z"
+      "checkedAt": "2027-01-01T20:17:52.164788+00:00",
+      "directCheck": "ok"
     },
     {
       "id": "rbc",
