@@ -18,14 +18,14 @@ test('missing outcomes and stale exchange not a false zero; no market for cancel
  assert.equal(api.marketMeeting(data,'2027-Q4',now).date,'2027-11-17');
  assert.equal(api.marketMeeting(data,'2027-Q4',now).value,null);
 });
-test('market-only render shows every meeting in its quarter, including January',()=>{
+test('compact market-only quarterly render retains next meeting and all source details',()=>{
  assert.deepEqual(api.upcoming(now),['2027-Q1','2027-Q2','2027-Q3','2027-Q4']);
  const mk=snapshot([
   rows('2027-01-27','kalshi','2027-01-01',[0,.01,.09,.9,0]),
   rows('2027-03-17','kalshi','2027-01-01',[0,.03,.22,.75,0])
  ],now);
  const html=api.render(mk,now);
- assert.match(html,/27\.01\./);assert.match(html,/17\.03\./);assert.match(html,/2027 · Q1/);assert.match(html,/2027 · Q4/);assert.match(html,/90,0%/);assert.match(html,/75,0%/);
+ assert.match(html,/27\.01\./);assert.match(html,/nächste Sitzung mit Marktdaten/);assert.match(html,/Letzte Zinsentscheidung je Quartal/);assert.equal((html.match(/<td class="mwr-market"/g)||[]).length,1);assert.match(html,/2027-01-27/);assert.match(html,/2027-03-17/);assert.match(html,/17\.03\./);assert.match(html,/2027 · Q1/);assert.match(html,/2027 · Q4/);assert.match(html,/90,0%/);assert.match(html,/75,0%/);
  assert.doesNotMatch(html,/Bankprognose|Zielbandmitte|Basispunkt|Scotiabank|undefined|NaN/);
  assert.equal(published.schema,'macrowatch-fed-meetings-v2');
 });

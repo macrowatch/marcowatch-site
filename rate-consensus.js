@@ -40,19 +40,20 @@ function quarterMeetings(data,q,now=new Date()){
 const day=d=>d?d.slice(8,10)+'.'+d.slice(5,7)+'.':'—';
 const pct=v=>f(v,1)+'%';
 function breakdown(p){return '↑ '+pct(p.hike)+' · = '+pct(p.hold)+' · ↓ '+pct(p.cut)}
-function marketCard(m){
- if(!m?.value)return '<div class="mwr-market-card mwr-empty"><small>'+esc(day(m?.date))+'</small><strong>—</strong><small>Keine Marktdaten</small></div>';
+function marketCell(m){
+ if(!m?.value)return '<td class="mwr-empty"><strong>—</strong><small>'+(m?.date?esc(day(m.date))+' · Keine Marktdaten':'Keine Sitzung/Daten')+'</small></td>';
  const v=m.value,tip=v.sources.map(s=>s.name+': '+breakdown(s.prob)+' ('+s.day+')').join(' | ');
  const n=v.n===1?(v.sources[0].id==='futures'?'1 Quelle · Futures':'1 Quelle'):v.n+' Quellen';
- return '<div class="mwr-market-card" style="--mwr-color:'+colors[v.winner]+'" title="'+esc(tip)+'"><small>'+day(v.date)+' · '+esc(n)+'</small><strong>'+symbol[v.winner]+' '+pct(v.prob[v.winner])+'</strong><div class="mwr-breakdown">'+breakdown(v.prob)+'</div></div>';
+ return '<td class="mwr-market" style="--mwr-color:'+colors[v.winner]+'" title="'+esc(tip)+'"><strong>'+symbol[v.winner]+' '+pct(v.prob[v.winner])+'</strong><small>'+day(v.date)+' · '+esc(n)+'</small><div class="mwr-breakdown">'+breakdown(v.prob)+'</div></td>';
 }
 function render(markets,now=new Date()){
- const qs=upcoming(now),all=qs.map(q=>quarterMeetings(markets,q,now)),ms=all.flat().map(m=>m.value).filter(Boolean);
- let out='<div class="mwr-block"><div class="mwr-title">Leitzinserwartungen · Markt</div>';
- if(!ms.length)out+='<div class="mwr-alert">Keine aktuellen Fed-Marktdaten verfügbar.</div>';
- out+='<div class="mwr-scroll"><table class="mwr-table"><thead><tr><th></th>'+qs.map(q=>'<th>'+esc(q.replace('-',' · '))+'</th>').join('')+'</tr></thead><tbody><tr><th>Fed (USA)<small>Markterwartung je Sitzung</small></th>'+all.map(group=>'<td class="mwr-quarter">'+(group.length?group.map(marketCard).join(''):'<div class="mwr-market-card mwr-empty"><strong>—</strong><small>Keine bestätigten Termine/Daten</small></div>')+'</td>').join('')+'</tr></tbody></table></div>';
- out+='<div class="mwr-note">↑ Erhöhung · = unverändert · ↓ Senkung. Marktpreise je Sitzung, keine bereits erfolgte Entscheidung.</div>';
- out+='<details class="mwr-details"><summary>Marktquellen &amp; Einzelwerte</summary><div class="mwr-scroll"><table class="mwr-detail"><thead><tr><th>Sitzung / Quelle</th><th>↑ Erhöhung</th><th>= Unverändert</th><th>↓ Senkung</th></tr></thead><tbody>'+ms.map(m=>'<tr class="mwr-average"><th>'+esc(m.date)+' · '+m.n+' '+(m.n===1?'Quelle':'Quellen')+'</th><td>'+pct(m.prob.hike)+'</td><td>'+pct(m.prob.hold)+'</td><td>'+pct(m.prob.cut)+'</td></tr>'+m.sources.map(v=>'<tr><th>'+esc(v.name)+'<small>Stand '+esc(v.day)+'</small></th><td>'+pct(v.prob.hike)+'</td><td>'+pct(v.prob.hold)+'</td><td>'+pct(v.prob.cut)+'</td></tr>').join('')).join('')+'</tbody></table></div><div class="mwr-note">Konsens aus den verfügbaren Handelsplätzen (gleichgewichtet, aktueller Datenstand). Futures sind marktbasierte Modellwahrscheinlichkeiten. <a href="https://predictionmarketspicks.com/tools/fed-rate-tracker/divergence" target="_blank" rel="noopener noreferrer">PredictionMarketsPicks · CC BY 4.0</a> · <a href="https://www.federalreserve.gov/monetarypolicy/fomccalendars.htm" target="_blank" rel="noopener noreferrer">Offizieller FOMC-Kalender</a>.</div></details></div>';
+ const qs=upcoming(now),all=qs.map(q=>marketMeeting(markets,q,now)),ms=qs.flatMap(q=>quarterMeetings(markets,q,now)).map(m=>m.value).filter(Boolean),next=ms[0];
+ let out='<div class="mwr-block"><div class="mwr-title">Leitzinserwartungen · kommende Quartale</div>';
+ if(next)out+='<div class="mwr-next">Fed · nächste Sitzung mit Marktdaten '+day(next.date)+' <b style="color:var(--text)">'+names[next.winner]+' '+pct(next.prob[next.winner])+'</b> · '+breakdown(next.prob)+' · '+next.n+' '+(next.n===1?'Quelle':'Quellen')+'</div>';
+ else out+='<div class="mwr-alert">Keine aktuellen Fed-Marktdaten verfügbar.</div>';
+ out+='<div class="mwr-scroll"><table class="mwr-table"><thead><tr><th></th>'+qs.map(q=>'<th>'+esc(q.replace('-',' · '))+'</th>').join('')+'</tr></thead><tbody><tr><th>Fed · Markt<small>Letzte Zinsentscheidung je Quartal</small></th>'+all.map(marketCell).join('')+'</tr></tbody></table></div>';
+ out+='<div class="mwr-note">↑ Erhöhung · = unverändert · ↓ Senkung. Marktpreise für die angegebene Sitzung, keine bereits erfolgte Entscheidung.</div>';
+ out+='<details class="mwr-details"><summary>Marktquellen &amp; alle Sitzungen</summary><div class="mwr-scroll"><table class="mwr-detail"><thead><tr><th>Sitzung / Quelle</th><th>↑ Erhöhung</th><th>= Unverändert</th><th>↓ Senkung</th></tr></thead><tbody>'+ms.map(m=>'<tr class="mwr-average"><th>'+esc(m.date)+' · '+m.n+' '+(m.n===1?'Quelle':'Quellen')+'</th><td>'+pct(m.prob.hike)+'</td><td>'+pct(m.prob.hold)+'</td><td>'+pct(m.prob.cut)+'</td></tr>'+m.sources.map(v=>'<tr><th>'+esc(v.name)+'<small>Stand '+esc(v.day)+'</small></th><td>'+pct(v.prob.hike)+'</td><td>'+pct(v.prob.hold)+'</td><td>'+pct(v.prob.cut)+'</td></tr>').join('')).join('')+'</tbody></table></div><div class="mwr-note">Konsens aus den verfügbaren Handelsplätzen (gleichgewichtet, aktueller Datenstand). Futures sind marktbasierte Modellwahrscheinlichkeiten. <a href="https://predictionmarketspicks.com/tools/fed-rate-tracker/divergence" target="_blank" rel="noopener noreferrer">PredictionMarketsPicks · CC BY 4.0</a> · <a href="https://www.federalreserve.gov/monetarypolicy/fomccalendars.htm" target="_blank" rel="noopener noreferrer">Offizieller FOMC-Kalender</a>.</div></details></div>';
  return out;
 }
 // BIS monthly observations can carry the last rate forward before any meeting.
