@@ -71,7 +71,7 @@ function warning(p,s,failed,now=Date.now()){
  return notes.length?'ALARM · '+notes.join(' · '):'';
 }
 function chart(s,history={changes:[]}){
- const pts=s.points,w=360,h=183,left=40,right=22,top=18,bottom=40,valid=pts.filter(p=>p.n);
+ const pts=s.points,w=360,h=183,left=54,right=24,top=18,bottom=40,valid=pts.filter(p=>p.n);
  if(!valid.length)return '<div class="mwi-muted">Keine CPI-Quartalswerte für dieses Jahr.</div>';
  const low=Math.floor(Math.min(...valid.map(p=>p.min))*2)/2,high=Math.max(low+1,Math.ceil(Math.max(...valid.map(p=>p.max))*2)/2);
  const y=v=>top+(high-v)*(h-top-bottom)/(high-low),x=i=>left+i*(w-left-right)/3;
@@ -80,7 +80,7 @@ function chart(s,history={changes:[]}){
  pts.forEach((p,i)=>{
   const xx=x(i),prev=pts[i-1];
   if(p.n&&prev?.n)out+='<polygon points="'+x(i-1)+','+y(prev.max)+' '+xx+','+y(p.max)+' '+xx+','+y(p.min)+' '+x(i-1)+','+y(prev.min)+'" fill="#36a5e8" opacity=".14"/><path d="M'+x(i-1)+' '+y(prev.mean)+' L'+xx+' '+y(p.mean)+'" fill="none" stroke="#36a5e8" stroke-width="2.6"/>';
-  if(p.n){const yy=y(p.mean),tip=p.quarter+' · Ø '+fmt(p.mean)+' % · N='+p.n+'\n'+p.values.map(r=>r.name+': '+fmt(r.value)+' %'+(r.evidence==='secondary'?' (Sekundärbeleg)':'')).join('\n');out+='<g><title>'+esc(tip)+'</title><line x1="'+xx+'" x2="'+xx+'" y1="'+y(p.min)+'" y2="'+y(p.max)+'" stroke="#36a5e8" opacity=".55" stroke-width="2"/><circle cx="'+xx+'" cy="'+yy+'" r="13" fill="transparent"/><circle cx="'+xx+'" cy="'+yy+'" r="3.5" fill="#36a5e8"/><text x="'+xx+'" y="'+(yy-8)+'" text-anchor="middle" fill="currentColor" font-size="10" font-weight="600">'+fmt(p.mean)+'</text>'+(history.changes.some(c=>c.quarter===p.quarter)?'<circle cx="'+(xx+10)+'" cy="'+(yy-10)+'" r="3" fill="#f0aa43"><title>Korrektur dokumentiert</title></circle>':'')+'</g>'}
+  if(p.n){const yy=y(p.mean),tip=p.quarter+' · Ø '+fmt(p.mean)+' % · N='+p.n+'\n'+p.values.map(r=>r.name+': '+fmt(r.value)+' %'+(r.evidence==='secondary'?' (Sekundärbeleg)':'')).join('\n');out+='<g><title>'+esc(tip)+'</title><line x1="'+xx+'" x2="'+xx+'" y1="'+y(p.min)+'" y2="'+y(p.max)+'" stroke="#36a5e8" opacity=".55" stroke-width="2"/><circle cx="'+xx+'" cy="'+yy+'" r="13" fill="transparent"/><circle cx="'+xx+'" cy="'+yy+'" r="3.5" fill="#36a5e8"/><text x="'+xx+'" y="'+(yy-8)+'" text-anchor="middle" fill="currentColor" font-size="10" font-weight="600">'+fmt(p.mean)+'</text>'+(history.changes.some(c=>c.quarter===p.quarter)?'<circle cx="'+(xx+19)+'" cy="'+(yy-11)+'" r="3" fill="#f0aa43"><title>Korrektur dokumentiert</title></circle>':'')+'</g>'}
   out+='<text x="'+xx+'" y="161" text-anchor="middle" fill="currentColor" font-size="10">'+p.quarter.slice(-2)+'</text><text x="'+xx+'" y="174" text-anchor="middle" fill="currentColor" font-size="9">N='+p.n+'</text>';
  });
  return out+'</svg>';
