@@ -19,10 +19,15 @@ class Tables(HTMLParser):
         super().__init__(convert_charrefs=True)
         self.tables, self.context, self.rows = [], [], None
         self.row, self.cell, self.span = None, None, 1
+        self.caption = []
+        self.in_caption = False
         self.feed(html)
     def handle_starttag(self, tag, attrs):
         if tag == "table":
             self.rows = []
+            self.caption = []
+        elif tag == "caption" and self.rows is not None:
+            self.in_caption = True
         elif tag == "tr" and self.rows is not None:
             self.row = []
         elif tag in ("td", "th") and self.row is not None:
@@ -33,6 +38,8 @@ class Tables(HTMLParser):
     def handle_data(self, data):
         if self.cell is not None:
             self.cell.append(data)
+        elif self.in_caption:
+            self.caption.append(data)
         elif self.rows is None:
             self.context.append(data)
     def handle_endtag(self, tag):
@@ -42,8 +49,10 @@ class Tables(HTMLParser):
         elif tag == "tr" and self.row is not None:
             self.rows.append(self.row)
             self.row = None
+        elif tag == "caption":
+            self.in_caption = False
         elif tag == "table" and self.rows is not None:
-            self.tables.append((clean(" ".join(self.context)), self.rows))
+            self.tables.append((clean(" ".join(self.context + self.caption)), self.rows))
             self.rows = None
 
 def numeric(s):
@@ -63,9 +72,13 @@ def parse_td(html, now):
         # the annual and Canadian tables must never be treated as US data.
         if len(labels) != 1 or len(labels[0]) < 13:
             continue
-        header = next((r for r in rows if len(r) == len(labels[0]) and sum(bool(re.fullmatch(r"Q[1-4]F?", s)) for s in r) >= 8), None)
+        header = next((r for r in rows if len(r) in (len(labels[0]), len(labels[0])-1) and sum(bool(re.fullmatch(r"Q[1-4]F?", s)) for s in r) >= 8), None)
+        # TD uses rowspan=2 on the indicator label. The second row therefore
+        # has one fewer explicit cell than the CPI values row.
+        if header and len(header)==len(labels[0])-1 and re.fullmatch(r"Q[1-4]F?",header[0]):
+            header=[""]+header
         groups = next((r for r in rows if len(r) == len(labels[0]) and sum(bool(re.fullmatch(r"20\d{2}", s)) for s in r) >= 8), None)
-        if not header or not groups:
+        if not header or len(header)!=len(labels[0]) or not groups:
             continue
         dates = re.findall(r"Forecast by TD Economics,\s*([A-Za-z]+)\s+(20\d{2})", context, re.I)
         if not dates:
