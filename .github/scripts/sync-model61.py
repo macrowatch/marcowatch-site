@@ -82,7 +82,8 @@ def validate_charts(c,feed):
     ck(set(counts)=={"5","20","60"},"Chart reference horizons")
     for x in counts.values():
         ck(set(x)==DIRECTIONS and all(type(n) is int and 100<=n<=1000000 for n in x.values()),"Chart reference counts")
-    rows={i["ticker"]:i for i in feed["items"] if i["status"]=="Modellidee"}
+    paper=set(feed.get("paper",{}).get("ranked",[])[:5])
+    rows={i["ticker"]:i for i in feed["items"] if i["status"]=="Modellidee" or i["ticker"] in paper}
     ck(isinstance(c["stocks"],dict) and set(c["stocks"])==set(rows),"Chart coverage")
     for t,x in c["stocks"].items():
         if x is None:continue
@@ -93,6 +94,7 @@ def validate_charts(c,feed):
             ck(isinstance(point,list) and len(point)==2 and last<day(point[0])<=feed["asof"],"Chart history dates")
             number(point[1],1e-12,1e12);last=point[0]
         ck(last==feed["asof"],"Chart history stale")
+        if t in paper:check(hist[-1][1]>=feed["risk_policy"]["details"][t]["best"]["entry"]-1e-6)
         proj=x["projection"];ck(set(proj)=={"5","20","60"},"Chart projection horizons")
         for h,p in proj.items():
             ck(set(p)=={"date","low","mid","high"} and day(p["date"])==rows[t]["forecast"][h]["ziel"],"Chart projection date")
@@ -138,7 +140,7 @@ def validate_risk63(risk,feed):
 
 def validate(a):
     full=a.get("schema")=="macrowatch-modell61-v2"
-    optional={k for k in ("missing_details","release_policy","partial_method","charts","risk_policy") if k in a}
+    optional={k for k in ("missing_details","release_policy","partial_method","charts","risk_policy","paper") if k in a}
     check(set(a)==(FIELDS|{"universe","missing"}|optional if full else FIELDS) and (full or a.get("schema")=="macrowatch-modell61-v1") and a["status"] in (("live","partial","blocked") if full else ("archive","live","blocked")))
     check(a["source"]==("Trend 5.4 · Prognose Meta 4.4 · Handel Risiko 6.3" if "risk_policy" in a else "Trend 5.4 · Prognose Meta 4.4 · Handel 6.1") and re.fullmatch(r"[a-f0-9]{64}",a["manifest_sha256"]))
     check(day(a["attempt_date"])>=day(a["asof"]));timestamp(a["checked_at"])
@@ -200,8 +202,20 @@ def validate(a):
     check(count==a["qualified"])
     for field,n,status in (("selected",count,"Modellidee"),("observation",len(rows)-count,"Abwarten")):
         x=a[field];check(isinstance(x,list) and len(x)==len(set(x))==min(5,n) and all(ticker(t) in rows and rows[t]["status"]==status for t in x))
-    if "charts" in a:validate_charts(a["charts"],a)
     if "risk_policy" in a:validate_risk63(a["risk_policy"],a)
+    if "paper" in a:
+        p=a["paper"]
+        check("risk_policy" in a and "charts" in a and isinstance(p,dict) and set(p)=={"method","status","regular_session","ranked"})
+        check(p["method"]=="paper67-v1" and p["status"]=="research_only" and type(p["regular_session"]) is bool)
+        ranks=p["ranked"]
+        check(isinstance(ranks,list) and all(ticker(t) in rows for t in ranks) and len(ranks)==len(set(ranks)))
+        check(p["regular_session"] or not ranks)
+        for t in ranks:
+            i=rows[t];b=a["risk_policy"]["details"][t]["best"];f=i["forecast"]
+            check(b is not None and b["calibration_n"]>=100 and b["win"]>=.40 and b["crv"]>=2)
+            check(b["ev"]>.002 and b["fill"]>=.25 and b["weight"]>0 and i["trend"]!="ab")
+            check(all(v["richtung"]!="ab" for v in f.values()) and f["5"]["p"]["auf"]>f["5"]["p"]["ab"])
+    if "charts" in a:validate_charts(a["charts"],a)
     return a
 PACK_SCHEMA="macrowatch-modell61-gzip-v1"
 MAX_JSON=12_000_000
@@ -234,6 +248,7 @@ def forward(a,b):
     if a["schema"]=="macrowatch-modell61-v1" and (a["status"]=="live" or b["schema"]=="macrowatch-modell61-v2"):return False
     if a["asof"]<b["asof"] or a["attempt_date"]<b["attempt_date"]:return False
     if "risk_policy" in b and "risk_policy" not in a:return False
+    if "paper" in b and "paper" not in a:return False
     if a["asof"]==b["asof"] and b["status"]=="live" and b["schema"]==a["schema"]:
         if a["status"]=="live" or a["attempt_date"]<=b["asof"]:return False
     if a["asof"]==b["asof"] and a["attempt_date"]==b["attempt_date"]:

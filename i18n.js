@@ -150,8 +150,82 @@ base["Nur die fünf Tagesideen sind zur Simulation freigegeben."]=["Only the fiv
 base["Durchgezogen: Historie · gestrichelt: Szenario · gefärbte Linien: Handelsmarken."]=["Solid: history · dashed: scenario · colored lines: trading levels.", "Continua: historia · discontinua: escenario · líneas de color: niveles.", "متصل: تاريخ · متقطع: سيناريو · ملون: مستويات.", "Сплошная: история · пунктир: сценарий · цветные линии: уровни."];
 base["Modellschätzung"]=["Model estimate","Estimación del modelo","تقدير النموذج","Оценка модели"];
 base["Gewinnwahrscheinlichkeiten sind Modellschätzungen, auch 100 % ist keine Garantie."]=["Win probabilities are model estimates; even 100% is not a guarantee.","Las probabilidades son estimaciones del modelo; incluso 100 % no es una garantía.","احتمالات الربح تقديرات للنموذج، حتى 100٪ ليست ضماناً.","Вероятности выигрыша — оценки модели; даже 100 % не гарантия."];
+// Paper trading terminology, scoped to the three-network dashboard.
+if(document.getElementById("riskOverview"))Object.assign(base,{
+  "Drei-Netzwerk-Modell":["Three-network model", "Modelo de tres redes", "نموذج الشبكات الثلاث", "Модель из трёх сетей"],
+  "Signal-Zeitfenster bis (keine Freigabe)":["Test window ends (no approval)", "Fin del plazo de prueba (sin autorización)", "نهاية فترة الاختبار (دون موافقة)", "Окончание теста (без допуска)"],
+  "Aktualisieren":["Refresh", "Actualizar", "تحديث", "Обновить"],
+  "nicht vollständig bewertet":["incomplete assessments", "evaluaciones incompletas", "تقييمات غير مكتملة", "неполных оценок"],
+  "Indexnähe":["Index proxies", "Aproximaciones de índices", "مؤشرات بديلة", "Приближение индексов"],
+  "SPY-/IWM-Bestände":["SPY and IWM holdings", "carteras de SPY e IWM", "مكونات SPY وIWM", "активы SPY и IWM"],
+  "Überschneidungen einmal gezählt.":["Overlaps counted once.", "Coincidencias contadas una sola vez.", "التداخلات تحسب مرة واحدة.", "Совпадения учтены один раз."],
+  "Suchverzeichnis":["Stock directory", "Directorio de acciones", "دليل الأسهم", "Справочник акций"],
+  "eindeutige Aktien":["unique stocks", "acciones distintas", "سهماً مختلفاً", "отдельных акций"],
+  "mit geladenem Modell-Prüfstand (inkl. Datenlücken)":["model records including incomplete data", "registros con datos completos o parciales", "سجلات شاملة للبيانات الناقصة", "записей с учётом пропусков"],
+  "Verzeichnis und Modellstand sind getrennt.":["The directory and model update independently.", "El directorio y el modelo se actualizan por separado.", "يُحدّث الدليل والنموذج كل على حدة.", "Список и модель обновляются отдельно."],
+  "5 Handelstage":["5 trading days", "5 sesiones", "5 جلسات", "5 торговых дней"],
+  "Feste Testmarken für fünf Handelstage. Keine Handelsfreigabe.":["Fixed test levels for five sessions. No trade approval.", "Niveles fijos durante cinco sesiones. Sin autorización.", "مستويات ثابتة لخمس جلسات دون موافقة تداول.", "Фиксированные уровни на пять сессий без допуска к торговле."],
+  "bei Ausführung. Das Limit gilt nur am":["if filled. The limit applies only on", "si se ejecuta. Límite solo el", "عند التنفيذ. الحد صالح فقط في", "при исполнении. Лимит только на"],
+  "Ausstieg spätestens am":["Exit by", "Salida antes del cierre del", "آخر موعد للخروج", "Выход до"],
+  "Die fünf besten Pläne zeigen bei verfügbaren Kursdaten auch eine Modellprojektion.":["The top five plans include a projection if price history is available.", "Los cinco primeros incluyen una proyección si hay datos disponibles.", "تظهر توقعات لأفضل خمس خطط عند توفر بيانات الأسعار.", "При наличии котировок для первых пяти планов показан прогноз."],
+  "Kein Einstiegsmuster erkannt.":["No entry pattern detected.", "Sin patrón de entrada.", "لا توجد إشارة دخول.", "Нет сигнала входа."],
+  "Kein passender Plan mit Netto-CRV ab 2:1.":["No eligible plan with net reward/risk of at least 2:1.", "Sin plan apto con beneficio/riesgo neto mínimo de 2:1.", "لا توجد خطة مناسبة بعائد إلى مخاطرة لا يقل عن 2:1.", "Нет плана с соотношением дохода к риску от 2:1."],
+  "Der Abwärtstrend schließt einen Long-Test aus.":["A downtrend rules out a long test.", "La tendencia bajista impide la simulación larga.", "الاتجاه الهابط يستبعد اختبار الشراء.", "Нисходящий тренд исключает тест покупки."],
+  "Die geschätzte Nettoerwartung liegt bei höchstens 0,20 %.":["Expected net return is at most 0.20%.", "El rendimiento neto esperado no supera el 0,20 %.", "العائد الصافي المتوقع لا يتجاوز 0.20٪.", "Ожидаемая доходность не выше 0,20 %."],
+  "Die Auswahl beginnt mit vollständig bewerteten Aktien. Ein Long-Plan braucht nach 0,30 % Kosten mindestens 2:1, mindestens 100 Kalibrierungsfälle, über 0,20 % geschätzte Nettoerwartung und mindestens 25 % Ausführungswahrscheinlichkeit.":["Only complete assessments qualify. A long plan needs a net reward/risk ratio of at least 2:1 after 0.30% costs, 100 calibration cases, expected net return above 0.20% and a fill probability of at least 25%.", "Solo se aceptan evaluaciones completas. Se exige un beneficio/riesgo mínimo de 2:1 tras costes del 0,30 %, 100 casos de calibración, rendimiento neto esperado mayor del 0,20 % y probabilidad de ejecución mínima del 25 %.", "يلزم تقييم كامل وعائد إلى مخاطرة 2:1 بعد تكاليف 0.30٪ و100 حالة معايرة وعائد متوقع فوق 0.20٪ وفرصة تنفيذ لا تقل عن 25٪.", "Требуются полная оценка, соотношение дохода к риску от 2:1 после издержек 0,30 %, 100 случаев калибровки, ожидаемая доходность выше 0,20 % и вероятность исполнения от 25 %."],
+  "Abwärtstrends und Abwärtsprognosen scheiden aus. Für fünf Handelstage muss Aufwärts wahrscheinlicher sein als Abwärts. Seitwärts kann dabei die wahrscheinlichste Klasse bleiben. Die Testgrenze liegt bei 40 % geschätzter Gewinnchance.":["A falling trend or forecast rules out a test. Over five days, an increase must be more likely than a decrease. Sideways may still be the most likely class. Paper tests require an estimated 40% chance of profit.", "Se excluyen tendencias y previsiones bajistas. A cinco días, la subida debe ser más probable que la bajada. El escenario lateral puede predominar. La simulación exige una probabilidad de beneficio estimada del 40 %.", "تُستبعد الاتجاهات والتوقعات الهابطة. يجب أن يكون الارتفاع أرجح من الهبوط خلال خمس جلسات، وقد يبقى الاتجاه الجانبي هو الأرجح. حد الاختبار 40٪ لاحتمال الربح المقدّر.", "Исключаются нисходящие тренды и прогнозы. На пять дней рост должен быть вероятнее падения. Боковое движение может оставаться основным сценарием. Порог вероятности прибыли для теста составляет 40 %."],
+  "Zuerst zählt, ob Trend und Fünf-Tage-Prognose aufwärts zeigen. Dann zählt die Nettoerwartung, gewichtet mit Ausführungswahrscheinlichkeit und modelliertem Depotanteil. Die Gewinnchance ist eine Schätzung. Das Ziel von über 65 % tatsächlich profitablen Trades ist bisher nicht belegt.":["First we count upward votes from the trend and the five-day forecast. Then we rank expected net return weighted by fill probability and modeled portfolio weight. More than 65% profitable trades has yet to be demonstrated.", "Se priorizan el impulso alcista del comportamiento actual y del pronóstico a cinco días y después el rendimiento neto esperado ponderado por ejecución y peso de cartera. Aún no se ha demostrado una tasa de aciertos superior al 65 %.", "تأتي إشارات الصعود من الاتجاه وتوقع الخمس جلسات أولاً، يليها العائد المرجح باحتمال التنفيذ ووزن المحفظة. لم تثبت بعد نسبة صفقات رابحة تتجاوز 65٪.", "Сначала учитываются голоса за рост по тренду и пятидневному прогнозу, затем доходность с учётом вероятности исполнения и доли портфеля. Доля прибыльных сделок выше 65 % пока не подтверждена."],
+
+  "Vollständig bewertet":["Fully evaluated", "Evaluación completa", "تقييم كامل", "Полностью оценены"],
+  "Testideen · Simulation":["Paper ideas", "Ideas simuladas", "أفكار محاكاة", "Идеи для симуляции"],
+  "Freigegebene Handelsideen":["Approved trade ideas", "Ideas de trading aprobadas", "أفكار تداول معتمدة", "Одобренные сделки"],
+  "Top 5 der Testideen":["Top 5 paper ideas", "5 mejores ideas simuladas", "أفضل 5 أفكار محاكاة", "Топ-5 идей для симуляции"],
+  "Nur Simulation. Eine Seitwärtsprognose bestätigt keinen Anstieg. Es gibt keine Handelsfreigabe.":["Simulation only. A sideways forecast does not confirm a rise. No trades are authorized.", "Solo simulación. Una previsión lateral no confirma una subida. Sin autorización de trading.", "محاكاة فقط. التوقع الجانبي لا يؤكد ارتفاعاً. لا توجد موافقة على التداول.", "Только симуляция. Боковой прогноз не подтверждает рост. Сделки не разрешены."],
+  "Prognosen zur Beobachtung":["Forecast watchlist", "Previsiones en seguimiento", "توقعات للمتابعة", "Прогнозы для наблюдения"],
+  "Hier zählt die Sicherheit der prognostizierten Richtung. Diese Liste kann Aktien ohne passenden Handelsplan enthalten.":["Ranked by confidence in the forecast direction. Some stocks may lack a suitable plan.", "Ordenadas por confianza en la dirección. Puede haber acciones sin un plan adecuado.", "الترتيب حسب الثقة بالاتجاه المتوقع. قد لا تتوفر خطة مناسبة لبعض الأسهم.", "Сортировка по уверенности в направлении. У некоторых акций может не быть подходящего плана."],
+  "Handelsideen im Test":["Paper trade ideas", "Ideas en simulación", "أفكار تداول تجريبية", "Тестовые сделки"],
+  "Alle Testideen":["All paper ideas", "Todas las ideas simuladas", "كل الأفكار التجريبية", "Все тестовые идеи"],
+  "Top 5 im Test":["Top 5 paper ideas", "5 mejores ideas", "أفضل 5 أفكار", "Топ-5 идей"],
+  "Gesperrte Altpläne":["Blocked legacy plans", "Planes antiguos bloqueados", "خطط قديمة محظورة", "Заблокированные старые планы"],
+  "Teilabdeckung · Forschung":["Partial coverage · Research", "Cobertura parcial · Investigación", "تغطية جزئية · بحث", "Частичный охват · Исследование"],
+  "Rückblickende Prüfung des letzten Modellstands.":["Retrospective check of the latest model snapshot.", "Revisión retrospectiva del último modelo.", "مراجعة بأثر رجعي لآخر تقييم.", "Ретроспективная проверка последнего расчёта."],
+  "Gemeinsame Prüfung von Trend, Prognose und Risiko.":["Joint trend, forecast and risk assessment.", "Evaluación conjunta de tendencia, previsión y riesgo.", "تقييم مشترك للاتجاه والتوقع والمخاطر.", "Совместный анализ тренда, прогноза и риска."],
+  "Kein Plan erreicht 65 % geschätzte Gewinnchance.":["No plan reaches a 65% estimated chance of profit.", "Ningún plan alcanza un 65 % de probabilidad estimada de beneficio.", "لا تصل فرصة الربح المقدّرة لأي خطة إلى 65٪.", "Ни один план не достигает 65 % расчётной вероятности прибыли."],
+  "Die Testideen haben keine Handelsfreigabe.":["Paper ideas are not approved trades.", "Las simulaciones no autorizan operaciones.", "الأفكار التجريبية غير معتمدة للتداول.", "Тестовые сделки не одобрены для торговли."],
+  "So entscheidet das Modell":["How the model decides", "Cómo decide el modelo", "كيف يقرر النموذج", "Как модель отбирает акции"],
+  "Auswahl für ":["Screen of ", "Selección de ", "فحص ", "Отбор из "],
+  " vollständige Bewertungen vom ":[" full assessments on ", " evaluaciones completas del ", " تقييماً كاملاً في ", " полных оценок от "],
+  "Netto-CRV ab 2:1":["Net reward/risk ≥ 2:1", "Beneficio/riesgo neto ≥ 2:1", "عائد إلى مخاطرة ≥ 2:1", "Доход к риску ≥ 2:1"],
+  "Erwartung und Ausführung ausreichend":["Return and fill filters passed", "Pasan los filtros de retorno y ejecución", "اجتازت شروط العائد والتنفيذ", "Прошли фильтры дохода и исполнения"],
+  "Trend nicht abwärts":["No downtrend", "Sin tendencia bajista", "لا اتجاه هابط", "Без нисходящего тренда"],
+  "Prognose passt zum Test":["Forecast passes the screen", "Previsión compatible", "التوقع يحقق الشروط", "Прогноз прошёл проверку"],
+  "Höchste geschätzte Gewinnchance":["Highest estimated win probability", "Máxima probabilidad de ganar estimada", "أعلى احتمال ربح مقدّر", "Наибольшая расчётная вероятность прибыли"],
+  "Aufwärtstrend, 5 Tage aufwärts und ≥ 65 %":["Uptrend, 5-day rise forecast and ≥ 65%", "Tendencia y previsión alcistas a 5 días y ≥ 65 %", "اتجاه صاعد وتوقع ارتفاع خلال 5 أيام و≥ 65٪", "Рост по тренду и прогнозу на 5 дней и ≥ 65 %"],
+  "Wie entstehen die Testideen?":["How are paper ideas selected?", "¿Cómo se eligen las ideas simuladas?", "كيف تُختار الأفكار التجريبية؟", "Как отбираются тестовые идеи?"],
+  "Rückblickender Test":["Retrospective test", "Prueba retrospectiva", "اختبار بأثر رجعي", "Ретроспективный тест"],
+  "Keine gemeinsame Aufwärtsbestätigung.":["The two signals do not both point up.", "Las dos señales no confirman una subida.", "لا تؤكد الإشارتان ارتفاعاً معاً.", "Сигналы не подтверждают рост совместно."],
+  "Trend und Prognose zeigen aufwärts.":["Trend and forecast both point up.", "Tendencia y previsión alcistas.", "الاتجاه والتوقع يشيران إلى الارتفاع.", "Тренд и прогноз указывают на рост."],
+  "Drei Netzwerke ansehen":["View all three networks", "Ver las tres redes", "عرض الشبكات الثلاث", "Показать три сети"],
+  "Geschätzte Gewinnchance":["Estimated win probability", "Probabilidad de ganar estimada", "احتمال الربح المقدّر", "Расчётная вероятность прибыли"],
+  "P(Gewinn)":["P(profit)", "P(beneficio)", "احتمال الربح", "P(прибыли)"],
+  "Keine passenden Altpläne.":["No matching legacy plans.", "Sin planes antiguos coincidentes.", "لا توجد خطط قديمة مطابقة.", "Подходящих старых планов нет."],
+  "Keine Aktie erfüllt alle Testbedingungen.":["No stock passes all test criteria.", "Ninguna acción cumple todos los criterios.", "لا يستوفي أي سهم جميع شروط الاختبار.", "Нет акций, прошедших все проверки."],
+  "Keine aktuellen Testideen.":["No current paper ideas.", "Sin ideas simuladas actuales.", "لا توجد أفكار تجريبية حالياً.", "Нет актуальных тестовых идей."],
+  "Keine passende Testidee.":["No matching paper idea.", "Sin ideas simuladas coincidentes.", "لا توجد أفكار تجريبية مطابقة.", "Нет подходящих тестовых идей."],
+  "Keine neuen Testideen. Die letzte Bewertung bleibt zur Kontrolle sichtbar.":["No new paper ideas. The previous assessment is shown for review.", "Sin nuevas simulaciones. Se muestra la última evaluación para revisión.", "لا توجد أفكار جديدة. يظهر التقييم السابق للمراجعة.", "Новых идей нет. Последний расчёт доступен для проверки."],
+  "Testideen":["paper ideas", "ideas simuladas", "أفكار تجريبية", "тестовых идей"],
+  "Testidee":["Paper idea", "Idea simulada", "فكرة تجريبية", "Тестовая идея"],
+  "Handelsfreigabe":["trade approval", "autorización de trading", "موافقة التداول", "допуск к торговле"],
+  "Nettoerwartung":["Expected net return", "Retorno neto esperado", "العائد الصافي المتوقع", "Ожидаемая доходность"],
+  "Diese Auswahl wurde nachträglich berechnet und zählt nicht zum Vorwärtstest.":["This retrospective selection is excluded from forward testing.", "Esta selección retrospectiva se excluye de la prueba prospectiva.", "هذا الاختيار بأثر رجعي مستبعد من الاختبار المستقبلي.", "Ретроспективная выборка исключена из форвард-теста."],
+  "feste Marken":["fixed levels", "niveles fijos", "مستويات ثابتة", "фиксированные уровни"],
+  "Limit nur am":["limit valid only on", "límite solo el", "الحد صالح فقط في", "лимит только на"],
+  "Kein aktuelles Testfenster.":["No current test window.", "Sin ventana de prueba activa.", "لا توجد فترة اختبار نشطة.", "Нет активного окна тестирования."],
+  "Alle Aktien suchen":["Search all stocks", "Buscar todas las acciones", "بحث في جميع الأسهم", "Поиск по всем акциям"]
+});
 let lang='en';const codes=['de','en','es','ar','ru'];const src=new WeakMap(),out=new WeakMap(),asrc=new WeakMap(),aout=new WeakMap();
-function tr(s){if(lang==='de')return s;let entries=Object.keys(base).sort((a,b)=>b.length-a.length);for(const k of entries)if(s.indexOf(k)>=0)s=s.split(k).join(base[k][codes.indexOf(lang)-1]);return s;}
+const entries=Object.keys(base).sort((a,b)=>b.length-a.length);
+function tr(s){if(lang==='de')return s;for(const k of entries)if(s.indexOf(k)>=0)s=s.split(k).join(base[k][codes.indexOf(lang)-1]);return s;}
 function node(n){if(n.parentElement&&/^(SCRIPT|STYLE|NOSCRIPT)$/i.test(n.parentElement.tagName))return;let v=n.nodeValue;if(!v||!v.trim())return;let b=out.get(n)===v?src.get(n):v;src.set(n,b);let t=tr(b);if(t!==v)n.nodeValue=t;out.set(n,t);}
 function attr(e,k){let v=e.getAttribute(k);if(!v)return;let s=asrc.get(e)||{},o=aout.get(e)||{};let b=o[k]===v?s[k]:v;s[k]=b;let t=tr(b);if(t!==v)e.setAttribute(k,t);o[k]=t;asrc.set(e,s);aout.set(e,o);}
 function scan(root){if(root.nodeType===3){node(root);return;}if(root.nodeType!==1&&root!==document)return;if(root.nodeType===1)['aria-label','title','placeholder','alt'].forEach(k=>attr(root,k));let w=document.createTreeWalker(root,NodeFilter.SHOW_TEXT),n;while(n=w.nextNode())node(n);if(root.querySelectorAll)root.querySelectorAll('[aria-label],[title],[placeholder],[alt]').forEach(e=>['aria-label','title','placeholder','alt'].forEach(k=>attr(e,k)));}
