@@ -1,7 +1,7 @@
 {
   "schema": "macrowatch-us-cpi-consensus-v1",
-  "metric": "US headline CPI, quarterly year-on-year percent change",
-  "checkedAt": "2027-01-01T20:04:50.368Z",
+  "metric": "US inflation forecasts: headline CPI quarterly year-on-year, plus separately grouped published CPI/PCE forecast measures and horizons",
+  "checkedAt": "2027-01-01T20:32:38.450099+00:00",
   "sources": [
     {
       "id": "td",
@@ -40,7 +40,23 @@
         }
       ],
       "checkedAt": "2027-01-01T20:20:15.185173+00:00",
-      "directCheck": "ok"
+      "directCheck": "ok",
+      "observations": [
+        {
+          "metric": "cpi_annual",
+          "period": "2027",
+          "value": 1.9,
+          "date": "2026-12",
+          "url": "https://economics.td.com/us-forecast-tables"
+        },
+        {
+          "metric": "cpi_annual",
+          "period": "2028",
+          "value": 2.1,
+          "date": "2026-12",
+          "url": "https://economics.td.com/us-forecast-tables"
+        }
+      ]
     },
     {
       "id": "ing",
@@ -76,7 +92,23 @@
         }
       ],
       "checkedAt": "2027-01-01T20:17:52.164788+00:00",
-      "directCheck": "ok"
+      "directCheck": "ok",
+      "observations": [
+        {
+          "metric": "cpi_annual",
+          "period": "2027",
+          "value": 2.4,
+          "date": "2026-12-10",
+          "url": "https://think.ing.com/forecasts/"
+        },
+        {
+          "metric": "cpi_annual",
+          "period": "2028",
+          "value": 2.0,
+          "date": "2026-12-10",
+          "url": "https://think.ing.com/forecasts/"
+        }
+      ]
     },
     {
       "id": "rbc",
@@ -105,7 +137,31 @@
           }
         }
       ],
-      "checkedAt": "2027-01-01T20:04:50.368Z"
+      "checkedAt": "2027-01-01T20:32:38.450099+00:00",
+      "observations": [
+        {
+          "metric": "cpi_annual",
+          "period": "2027",
+          "value": 2.5,
+          "date": "2026-11",
+          "url": "https://www.rbc.com/en/economics/wp-content/uploads/sites/23/2026/11/RBC-Economics-Forecast-detail-%E2%80%94-US-Nov-2026.pdf#page=1",
+          "backfilled": true
+        },
+        {
+          "metric": "cpi_annual",
+          "period": "2027",
+          "value": 2.3,
+          "date": "2026-12",
+          "url": "https://www.rbc.com/en/economics/wp-content/uploads/sites/23/2026/12/Forecast-Q4-26-CA-US.pdf#page=2"
+        },
+        {
+          "metric": "cpi_annual",
+          "period": "2028",
+          "value": 2.1,
+          "date": "2026-12",
+          "url": "https://www.rbc.com/en/economics/wp-content/uploads/sites/23/2026/12/Forecast-Q4-26-CA-US.pdf#page=2"
+        }
+      ]
     },
     {
       "id": "scotia",
@@ -127,7 +183,23 @@
           }
         }
       ],
-      "checkedAt": "2027-01-01T20:04:50.368Z"
+      "checkedAt": "2027-01-01T20:32:38.450099+00:00",
+      "observations": [
+        {
+          "metric": "cpi_annual",
+          "period": "2027",
+          "value": 3.3,
+          "date": "2026-12-10",
+          "url": "https://www.scotiabank.com/content/dam/scotiabank/sub-brands/scotiabank-economics/english/documents/forecast-tables/forecast20261210.pdf#page=6"
+        },
+        {
+          "metric": "cpi_annual",
+          "period": "2028",
+          "value": 2.2,
+          "date": "2026-12-10",
+          "url": "https://www.scotiabank.com/content/dam/scotiabank/sub-brands/scotiabank-economics/english/documents/forecast-tables/forecast20261210.pdf#page=6"
+        }
+      ]
     },
     {
       "id": "wells",
@@ -145,7 +217,7 @@
           }
         }
       ],
-      "checkedAt": "2027-01-01T20:04:50.368Z"
+      "checkedAt": "2027-01-01T20:32:38.450099+00:00"
     },
     {
       "id": "danske",
@@ -167,7 +239,16 @@
           }
         }
       ],
-      "checkedAt": "2027-01-01T20:04:50.368Z"
+      "checkedAt": "2027-01-01T20:32:38.450099+00:00",
+      "observations": [
+        {
+          "metric": "cpi_annual",
+          "period": "2027",
+          "value": 2.5,
+          "date": "2026-12-03",
+          "url": "https://research.danskebank.com/link/ResearchUS031226/%24file/Research%20US_031226.pdf#page=3"
+        }
+      ]
     },
     {
       "id": "fannie",
@@ -204,88 +285,252 @@
           }
         }
       ],
-      "checkedAt": "2027-01-01T20:04:50.368Z"
+      "checkedAt": "2027-01-01T20:32:38.450099+00:00"
     },
     {
       "id": "goldman-sachs",
       "name": "Goldman Sachs",
-      "check": "uncertain",
+      "check": "verified",
       "evidenceUrl": "https://www.goldmansachs.com/insights/goldman-sachs-research/us-economics-outlook-end-of-the-inflation-shocks/",
-      "note": "Öffentlicher Ausblick, vollständige CPI-Quartalstabelle nicht zugänglich.",
+      "note": "Publizierte Kern-PCE-Rate zum Jahresende; getrennt von CPI.",
       "releases": [],
-      "checkedAt": "2027-01-01T20:04:50.368Z"
+      "checkedAt": "2027-01-01T20:32:38.450099+00:00",
+      "observations": [
+        {
+          "metric": "core_pce_end",
+          "period": "2027",
+          "value": 2.2,
+          "date": "2026-06-27",
+          "url": "https://finance.yahoo.com/economy/articles/goldman-expects-inflation-ease-2027-135200615.html",
+          "evidence": "secondary",
+          "backfilled": true
+        },
+        {
+          "metric": "core_pce_end",
+          "period": "2027",
+          "value": 2.4,
+          "date": "2026-11-17",
+          "url": "https://www.goldmansachs.com/insights/articles/why-the-us-economy-is-forecast-to-grow-faster-than-consensus-estimates"
+        }
+      ]
     },
     {
       "id": "jpmorgan",
       "name": "JPMorgan",
       "check": "uncertain",
       "evidenceUrl": "https://www.jpmorgan.com/insights/global-research/outlook/market-outlook",
-      "note": "Öffentlicher Ausblick mit Kern-PCE; vollständige Headline-CPI-Quartale fehlen.",
+      "note": "PCE Q4 (YoY); Abrufdatum statt nicht ausgewiesenem Veröffentlichungsdatum.",
       "releases": [],
-      "checkedAt": "2027-01-01T20:04:50.368Z"
+      "checkedAt": "2027-01-01T20:32:38.450099+00:00",
+      "observations": [
+        {
+          "metric": "pce_q",
+          "period": "2027-Q4",
+          "value": 2.3,
+          "date": "2027-01-01",
+          "url": "https://am.jpmorgan.com/us/en/asset-management/institutional/insights/market-insights/investment-outlook/",
+          "note": "J.P. Morgan Asset Management; Abrufdatum, Publikationsdatum nicht ausgewiesen."
+        }
+      ]
     },
     {
       "id": "morgan-stanley",
       "name": "Morgan Stanley",
-      "check": "uncertain",
+      "check": "verified",
       "evidenceUrl": "https://advisor.morganstanley.com/atlantic-legacy-group/documents/field/a/at/atlantic-legacy-group/AM_-_NovEconDeck.pdf#page=17",
-      "note": "Einzelnes CPI-Ziel für Q4; vollständiger Jahrespfad fehlt.",
-      "releases": [],
-      "checkedAt": "2027-01-01T20:04:50.368Z"
+      "note": "Headline-CPI Q4 (YoY); Vergleich mit Oktoberstand.",
+      "releases": [
+        {
+          "date": "2026-10",
+          "url": "https://advisor.morganstanley.com/atlantic-legacy-group/documents/field/a/at/atlantic-legacy-group/AM_-_OctEconDeck.pdf#page=16",
+          "quarters": {
+            "2027-Q4": 1.9
+          },
+          "backfilled": true
+        },
+        {
+          "date": "2026-11",
+          "url": "https://advisor.morganstanley.com/scott.altemose/documents/field/s/sc/scott-a--altemose/GIC-M-NOV-2026.pdf#page=5",
+          "quarters": {
+            "2027-Q4": 2.0
+          }
+        }
+      ],
+      "checkedAt": "2027-01-01T20:32:38.450099+00:00"
     },
     {
       "id": "bofa",
       "name": "Bank of America",
       "check": "uncertain",
       "evidenceUrl": "https://newsroom.bankofamerica.com/content/newsroom/press-releases/2026/12/bofa-global-research-sees-steady-global-economic-growth-in-2027-",
-      "note": "Öffentlicher Jahresausblick; vollständige CPI-Quartale fehlen.",
+      "note": "Offizieller CPI-Jahreswert; Basis nicht eindeutig, älterer Stand.",
       "releases": [],
-      "checkedAt": "2027-01-01T20:04:50.368Z"
+      "checkedAt": "2027-01-01T20:32:38.450099+00:00",
+      "observations": [
+        {
+          "metric": "cpi_year_open",
+          "period": "2027",
+          "value": 2.5,
+          "date": "2026-10-02",
+          "url": "https://investor.bankofamerica.com/regulatory-and-other-filings/select-sec-filings/content/0000070858-26-000481/attachments/The%20Presentation%20Materials_3Q26_ADA.pdf#page=3",
+          "note": "CPI inflation estimates; Mittelwert oder Jahresende nicht eindeutig ausgewiesen."
+        }
+      ]
     },
     {
       "id": "citi",
       "name": "Citigroup",
       "check": "uncertain",
       "evidenceUrl": "https://www.citigroup.com/global/insights/citi-markets-edition-crosscurrents-navigating-2027",
-      "note": "Öffentlicher Inflationsausblick ohne vollständigen numerischen Quartalspfad.",
-      "releases": [],
-      "checkedAt": "2027-01-01T20:04:50.368Z"
+      "note": "Öffentliches Sekundärreferat; Primärreport nicht zugänglich.",
+      "releases": [
+        {
+          "date": "2026-12-17",
+          "url": "https://www.xxquant.com/en/institution/institutional-research/4c057c3b37f1d7ae1578ada33751dfee",
+          "quarters": {
+            "2027-Q4": 2.1
+          },
+          "evidence": "secondary",
+          "note": "Citi US Economics über Hilo; öffentliches Research-Referat."
+        }
+      ],
+      "checkedAt": "2027-01-01T20:32:38.450099+00:00",
+      "observations": [
+        {
+          "metric": "core_pce_q",
+          "period": "2027-Q4",
+          "value": 2.4,
+          "date": "2026-12-17",
+          "url": "https://www.xxquant.com/en/institution/institutional-research/4c057c3b37f1d7ae1578ada33751dfee",
+          "evidence": "secondary"
+        },
+        {
+          "metric": "core_pce_annual",
+          "period": "2027",
+          "value": 2.8,
+          "date": "2026-12-18",
+          "url": "https://www.xxquant.com/en/institution/institutional-research/7bb96fd5986049d918ca44e334842ed6",
+          "evidence": "secondary"
+        },
+        {
+          "metric": "core_cpi_end",
+          "period": "2027",
+          "value": 2.2,
+          "date": "2026-12-18",
+          "url": "https://www.xxquant.com/en/institution/institutional-research/7bb96fd5986049d918ca44e334842ed6",
+          "evidence": "secondary",
+          "note": "Dezember 2027, YoY."
+        }
+      ]
     },
     {
       "id": "deutsche-bank",
       "name": "Deutsche Bank",
-      "check": "uncertain",
+      "check": "verified",
       "evidenceUrl": "https://unhidea.com/en/articles/deutsche-bank-u-s-headline-cpi-to-fall-then-rise-while-core-f043c025",
-      "note": "Neuere Dezemberprognose nur auszugsweise öffentlich; ältere vollständige Monatsprognose wurde überholt.",
+      "note": "Offizieller Jahresdurchschnitt (Research).",
       "releases": [],
-      "checkedAt": "2027-01-01T20:04:50.368Z"
+      "checkedAt": "2027-01-01T20:32:38.450099+00:00",
+      "observations": [
+        {
+          "metric": "cpi_annual",
+          "period": "2027",
+          "value": 2.7,
+          "date": "2026-11-23",
+          "url": "https://flow.db.com/Topics/macro-and-markets/macro-outlook-2027-growth-ai-and-a-world-of-risk?language_id=1",
+          "note": "Deutsche Bank Research World Outlook."
+        }
+      ]
     },
     {
       "id": "ubs",
       "name": "UBS",
-      "check": "uncertain",
+      "check": "verified",
       "evidenceUrl": "https://advisors.ubs.com/mediahandler/media/850391/Year%20Ahead%202027.pdf#page=60",
-      "note": "Jahresprognose verfügbar; vier CPI-Quartalswerte fehlen.",
+      "note": "Offizieller Jahresdurchschnitt (Year Ahead).",
       "releases": [],
-      "checkedAt": "2027-01-01T20:04:50.368Z"
+      "checkedAt": "2027-01-01T20:32:38.450099+00:00",
+      "observations": [
+        {
+          "metric": "cpi_annual",
+          "period": "2027",
+          "value": 2.3,
+          "date": "2026-11-12",
+          "url": "https://advisors.ubs.com/mediahandler/media/850391/Year%20Ahead%202027.pdf#page=60"
+        },
+        {
+          "metric": "cpi_annual",
+          "period": "2028",
+          "value": 1.9,
+          "date": "2026-11-12",
+          "url": "https://advisors.ubs.com/mediahandler/media/850391/Year%20Ahead%202027.pdf#page=60"
+        },
+        {
+          "metric": "cpi_annual",
+          "period": "2029",
+          "value": 2.0,
+          "date": "2026-11-12",
+          "url": "https://advisors.ubs.com/mediahandler/media/850391/Year%20Ahead%202027.pdf#page=60"
+        }
+      ]
     },
     {
       "id": "barclays",
       "name": "Barclays",
-      "check": "uncertain",
+      "check": "verified",
       "evidenceUrl": "https://privatebank.barclays.com/insights/outlook-2027-11-2026/same-tune-slower-tempo/",
-      "note": "Öffentlicher Ausblick; vollständige Headline-CPI-Quartalsprognose fehlt.",
+      "note": "Offizielle CPI-Jahrestabelle.",
       "releases": [],
-      "checkedAt": "2027-01-01T20:04:50.368Z"
+      "checkedAt": "2027-01-01T20:32:38.450099+00:00",
+      "observations": [
+        {
+          "metric": "cpi_annual",
+          "period": "2027",
+          "value": 2.8,
+          "date": "2026-11-16",
+          "url": "https://privatebank.barclays.com/insights/outlook-2027-11-2026/same-tune-slower-tempo/",
+          "note": "Jahresprognose aus der CPI-Tabelle (YoY)."
+        }
+      ]
     },
     {
       "id": "bnp-paribas",
       "name": "BNP Paribas",
-      "check": "uncertain",
+      "check": "verified",
       "evidenceUrl": "https://economic-research.bnpparibas.com/en/Articles/united-states-growth-holds-up-inflation-persists",
-      "note": "Jahresprognosen verfügbar; vollständige Quartalswerte fehlen.",
+      "note": "Offizielle Headline- und Kern-CPI-Jahresdurchschnitte.",
       "releases": [],
-      "checkedAt": "2027-01-01T20:04:50.368Z"
+      "checkedAt": "2027-01-01T20:32:38.450099+00:00",
+      "observations": [
+        {
+          "metric": "cpi_annual",
+          "period": "2027",
+          "value": 2.9,
+          "date": "2026-12-14",
+          "url": "https://economic-research.bnpparibas.com/en/Articles/united-states-growth-holds-up-inflation-persists"
+        },
+        {
+          "metric": "cpi_annual",
+          "period": "2028",
+          "value": 2.3,
+          "date": "2026-12-14",
+          "url": "https://economic-research.bnpparibas.com/en/Articles/united-states-growth-holds-up-inflation-persists"
+        },
+        {
+          "metric": "core_cpi_annual",
+          "period": "2027",
+          "value": 3.0,
+          "date": "2026-12-14",
+          "url": "https://economic-research.bnpparibas.com/en/Articles/united-states-growth-holds-up-inflation-persists"
+        },
+        {
+          "metric": "core_cpi_annual",
+          "period": "2028",
+          "value": 2.7,
+          "date": "2026-12-14",
+          "url": "https://economic-research.bnpparibas.com/en/Articles/united-states-growth-holds-up-inflation-persists"
+        }
+      ]
     },
     {
       "id": "usbank",
@@ -314,7 +559,23 @@
           }
         }
       ],
-      "checkedAt": "2027-01-01T20:04:50.368Z"
+      "checkedAt": "2027-01-01T20:32:38.450099+00:00",
+      "observations": [
+        {
+          "metric": "cpi_annual",
+          "period": "2027",
+          "value": 3.3,
+          "date": "2026-12-01",
+          "url": "https://www.usbank.com/content/dam/usbank/en/documents/pdfs/corporate-and-commercial-banking/december-26-economics.pdf#page=2"
+        },
+        {
+          "metric": "cpi_annual",
+          "period": "2028",
+          "value": 2.3,
+          "date": "2026-12-01",
+          "url": "https://www.usbank.com/content/dam/usbank/en/documents/pdfs/corporate-and-commercial-banking/december-26-economics.pdf#page=2"
+        }
+      ]
     }
   ]
 }

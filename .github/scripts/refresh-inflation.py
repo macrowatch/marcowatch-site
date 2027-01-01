@@ -87,7 +87,11 @@ def parse_td(html, now):
         date = f"{year}-{MONTHS[month.lower()]:02d}"
         q = {f"{groups[i]}-{h[:2]}": numeric(labels[0][i]) for i, h in enumerate(header) if re.fullmatch(r"Q[1-4]F",h) and re.fullmatch(r"20\d{2}", groups[i])}
         if len(q) >= 4:
-            matches.append((date,q))
+            annual = {}
+            for i, h in enumerate(header):
+                if groups[i].lower() == "annual average" and re.fullmatch(r"\d{2}F",h):
+                    annual["20"+h[:2]] = numeric(labels[0][i])
+            matches.append((date,q,annual))
     if len(matches) != 1:
         raise ValueError("TD US quarterly table ambiguous or missing")
     return matches[0]
@@ -116,12 +120,13 @@ def parse_ing(html, now):
                 quarter,yy=matched.groups()
                 q[f"20{yy}-Q{quarter}"]=numeric(row[i])
         if len(q)>=4:
-            matches.append((date,q))
+            annual={k[:4]:numeric(row[i]) for i,k in enumerate(hdr) if re.fullmatch(r"20\d{2}F",k)}
+            matches.append((date,q,annual))
     if len(matches)!=1:
         raise ValueError("ING CPI table ambiguous or missing")
     return matches[0]
 
-def apply(source, date, quarters, url, now):
+def apply(source, date, quarters, url, now, annual=None):
     today=now.date().isoformat()
     if date > today[:len(date)]:
         raise ValueError("Future publication")
@@ -137,6 +142,17 @@ def apply(source, date, quarters, url, now):
     changed=any(current.get(k)!=v for k,v in quarters.items())
     if changed or date[:7]>latest[:7] or (len(latest)==10 and date>latest):
         releases.append({"date":max(date,latest) if date[:7]==latest[:7] else date,"url":url,"quarters":quarters,"recordedAt":now.isoformat()})
+    if annual:
+        observations=source.setdefault("observations",[])
+        for period,value in annual.items():
+            previous=sorted((r for r in observations if r["metric"]=="cpi_annual" and r["period"]==period),key=lambda r:(r["date"],r.get("recordedAt","")))
+            last=previous[-1] if previous else None
+            if last and date[:7]<last["date"][:7]:
+                raise ValueError("Annual forecast older than stored observation")
+            if not last or last["value"]!=value or date[:7]>last["date"][:7] or (len(last["date"])==10 and date>last["date"]):
+                observations.append({"metric":"cpi_annual","period":period,"value":value,"date":max(date,last["date"]) if last and date[:7]==last["date"][:7] else date,"url":url,"recordedAt":now.isoformat()})
+                changed=True
+        observations.sort(key=lambda r:(r["date"],r.get("recordedAt","")))
     source["check"]="verified"
     if source.get("checkedAt","")[:10]!=today or changed or source.get("directCheck")!="ok":
         source["checkedAt"]=now.isoformat()
@@ -157,9 +173,9 @@ def main():
         if sid not in URLS:
             continue
         try:
-            date,quarters={"td":parse_td,"ing":parse_ing}[sid](fetch(URLS[sid]),now)
-            apply(source,date,quarters,URLS[sid],now)
-            print(f"{sid}: verified {date} {len(quarters)} quarters")
+            date,quarters,annual={"td":parse_td,"ing":parse_ing}[sid](fetch(URLS[sid]),now)
+            apply(source,date,quarters,URLS[sid],now,annual)
+            print(f"{sid}: verified {date} {len(quarters)} quarters; {len(annual)} annual values")
         except Exception as e:
             source["directCheck"]="failed"
             source["directError"]=str(e)[:160]
