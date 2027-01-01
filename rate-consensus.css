@@ -1,0 +1,23 @@
+.mwr-block{margin:6px 0 16px;cursor:default;user-select:text}
+.mwr-title{font-size:14px;font-weight:700;margin-bottom:7px}
+.mwr-next{font-size:12px;padding:8px 10px;margin-bottom:8px;border:1px solid var(--line);border-radius:5px;color:var(--muted)}
+.mwr-next b{margin:0 6px}
+.mwr-alert{font-size:11px;color:#e5a84b;margin:5px 0}
+.mwr-scroll{overflow-x:auto;max-width:100%;-webkit-overflow-scrolling:touch}
+.mwr-table,.mwr-detail{width:100%;border-collapse:separate;border-spacing:3px;font-size:12px;min-width:500px;table-layout:fixed;color:var(--text);text-align:center}
+.mwr-table th:first-child,.mwr-detail th:first-child{text-align:left;width:26%;padding:5px;font-weight:600;position:sticky;left:0;z-index:2;background:var(--panel)}
+.mwr-table th:not(:first-child),.mwr-detail th:not(:first-child){font-size:11px;color:var(--muted)}
+.mwr-table td{background:var(--mwr-color,#394352);border-radius:4px;padding:9px 3px;color:#fff;vertical-align:middle}
+.mwr-table .mwr-empty{background:var(--bg);color:var(--muted);border:1px dashed var(--line)}
+.mwr-table strong{display:block;font-size:14px;white-space:nowrap}
+.mwr-table small,.mwr-detail small{display:block;font-size:10px;font-weight:normal;opacity:.85;margin-top:3px;white-space:normal}
+.mwr-breakdown{font-size:9px;white-space:nowrap;margin-top:4px}
+.mwr-note{font-size:11px;color:var(--muted);margin:7px 0;line-height:1.45}
+.mwr-details{font-size:12px;margin:6px 0;padding:7px;border:1px solid var(--line);border-radius:4px}
+.mwr-details summary{cursor:pointer;font-weight:600}
+.mwr-details h4{margin:12px 0 3px;font-size:13px}
+.mwr-detail{table-layout:auto;min-width:480px;border-spacing:0;margin:6px 0}
+.mwr-detail td,.mwr-detail th{padding:5px 7px;border-bottom:1px solid var(--line)}
+.mwr-average{font-weight:bold;background:var(--bg)}
+.mwr-details a{color:inherit;text-decoration:underline;text-underline-offset:2px}
+@media(max-width:600px){.mwr-table{min-width:465px}.mwr-table th:first-child{width:25%;font-size:11px}.mwr-table td{padding:7px 2px}.mwr-table strong{font-size:12px}.mwr-table small{font-size:9px}.mwr-breakdown{font-size:8px}}

@@ -1,84 +1,288 @@
 {
-  "updatedAt": "2027-01-01T20:36:43.994Z",
-  "source": "PredictionMarketsPicks · futures-implied from 30-day Fed Funds futures",
-  "attribution": "Data: PredictionMarketsPicks (predictionmarketspicks.com/tools/fed-rate-tracker/divergence), CC BY 4.0",
-  "rows": [
+  "schema": "macrowatch-fed-meetings-v2",
+  "checkedAt": "2027-01-01T20:48:13.598Z",
+  "calendarUrl": "https://www.federalreserve.gov/newsevents/pressreleases/monetary20261112a.htm",
+  "source": "PredictionMarketsPicks",
+  "attribution": "PredictionMarketsPicks (CC BY 4.0); Futures-Modell, Kalshi KXFEDDECISION, Polymarket.com und Polymarket US",
+  "sourceUrl": "https://predictionmarketspicks.com/tools/fed-rate-tracker/divergence",
+  "meetings": [
     {
-      "id": "USA",
-      "quarters": {
-        "2025-Q1": {
-          "meetingDate": "2025-03-19",
-          "cutProbability": 0,
-          "holdProbability": 100,
-          "hikeProbability": 0
+      "date": "2027-01-27",
+      "venues": [
+        {
+          "id": "kalshi",
+          "name": "Kalshi",
+          "day": "2027-01-01",
+          "prob": {
+            "cut": 0.9852216748768474,
+            "hold": 8.374384236453203,
+            "hike": 90.64039408866996
+          },
+          "raw": {
+            "CUT-50": 0.005,
+            "CUT-25": 0.005,
+            "HOLD": 0.085,
+            "HIKE-25": 0.905,
+            "HIKE-50": 0.015
+          },
+          "rawTotal": 1.015
         },
-        "2025-Q2": {
-          "meetingDate": "2025-06-18",
-          "cutProbability": 0,
-          "holdProbability": 100,
-          "hikeProbability": 0
+        {
+          "id": "polymarket",
+          "name": "Polymarket.com",
+          "day": "2027-01-01",
+          "prob": {
+            "cut": 0.6958250497017893,
+            "hold": 7.455268389662027,
+            "hike": 91.8489065606362
+          },
+          "raw": {
+            "CUT-50": 0.004,
+            "CUT-25": 0.003,
+            "HOLD": 0.075,
+            "HIKE-25": 0.915,
+            "HIKE-50": 0.009000000000000001
+          },
+          "rawTotal": 1.006
         },
-        "2025-Q3": {
-          "meetingDate": "2025-09-17",
-          "cutProbability": 100,
-          "holdProbability": 0,
-          "hikeProbability": 0
+        {
+          "id": "polymarket_us",
+          "name": "Polymarket US",
+          "day": "2027-01-01",
+          "prob": {
+            "cut": 0.9852216748768474,
+            "hold": 8.374384236453203,
+            "hike": 90.64039408866996
+          },
+          "raw": {
+            "CUT-50": 0.005,
+            "CUT-25": 0.005,
+            "HOLD": 0.085,
+            "HIKE-25": 0.905,
+            "HIKE-50": 0.015
+          },
+          "rawTotal": 1.015
         },
-        "2025-Q4": {
-          "meetingDate": "2025-12-10",
-          "cutProbability": 100,
-          "holdProbability": 0,
-          "hikeProbability": 0
-        },
-        "2026-Q1": {
-          "meetingDate": "2026-03-18",
-          "cutProbability": 0,
-          "holdProbability": 100,
-          "hikeProbability": 0
-        },
-        "2026-Q2": {
-          "meetingDate": "2026-06-17",
-          "cutProbability": 0,
-          "holdProbability": 100,
-          "hikeProbability": 0
-        },
-        "2026-Q3": {
-          "meetingDate": "2026-09-16",
-          "cutProbability": 0,
-          "holdProbability": 29.94,
-          "hikeProbability": 70.06
-        },
-        "2026-Q4": {
-          "meetingDate": "2026-12-09",
-          "cutProbability": 0,
-          "holdProbability": 17.36,
-          "hikeProbability": 82.64
-        },
-        "2027-Q1": {
-          "meetingDate": "2027-03-17",
-          "cutProbability": 0,
-          "holdProbability": 33.9,
-          "hikeProbability": 66.1
-        },
-        "2027-Q2": {
-          "meetingDate": "2027-06-09",
-          "cutProbability": 0.06,
-          "holdProbability": 63.93,
-          "hikeProbability": 36.01
-        },
-        "2027-Q3": {
-          "meetingDate": "2027-09-15",
-          "cutProbability": 0.82,
-          "holdProbability": 90.8,
-          "hikeProbability": 8.39
-        },
-        "2027-Q4": {
-          "meetingDate": "2027-12-08",
-          "cutProbability": 11.95,
-          "holdProbability": 86.96,
-          "hikeProbability": 1.09
+        {
+          "id": "futures",
+          "name": "CME Fed Funds Futures (Modell)",
+          "day": "2027-01-01",
+          "prob": {
+            "cut": 0,
+            "hold": 12,
+            "hike": 88
+          },
+          "raw": {
+            "CUT-25": 0,
+            "HOLD": 0.12,
+            "HIKE-25": 0.88
+          },
+          "rawTotal": 1
         }
-      }
+      ]
+    },
+    {
+      "date": "2027-03-17",
+      "venues": [
+        {
+          "id": "kalshi",
+          "name": "Kalshi",
+          "day": "2027-01-01",
+          "prob": {
+            "cut": 2.912621359223301,
+            "hold": 25.24271844660194,
+            "hike": 71.84466019417476
+          },
+          "raw": {
+            "CUT-50": 0.005,
+            "CUT-25": 0.025,
+            "HOLD": 0.26,
+            "HIKE-25": 0.725,
+            "HIKE-50": 0.015
+          },
+          "rawTotal": 1.03
+        },
+        {
+          "id": "polymarket",
+          "name": "Polymarket.com",
+          "day": "2027-01-01",
+          "prob": {
+            "cut": 3.5140562248995986,
+            "hold": 24.59839357429719,
+            "hike": 71.88755020080322
+          },
+          "raw": {
+            "CUT-50": 0.006999999999999999,
+            "CUT-25": 0.027999999999999997,
+            "HOLD": 0.245,
+            "HIKE-25": 0.705,
+            "HIKE-50": 0.011000000000000001
+          },
+          "rawTotal": 0.9959999999999999
+        },
+        {
+          "id": "polymarket_us",
+          "name": "Polymarket US",
+          "day": "2027-01-01",
+          "prob": {
+            "cut": 4.878048780487806,
+            "hold": 21.951219512195124,
+            "hike": 73.17073170731709
+          },
+          "raw": {
+            "CUT-50": 0.015,
+            "CUT-25": 0.035,
+            "HOLD": 0.225,
+            "HIKE-25": 0.735,
+            "HIKE-50": 0.015
+          },
+          "rawTotal": 1.025
+        },
+        {
+          "id": "futures",
+          "name": "CME Fed Funds Futures (Modell)",
+          "day": "2027-01-01",
+          "prob": {
+            "cut": 0,
+            "hold": 15.9,
+            "hike": 84.1
+          },
+          "raw": {
+            "CUT-25": 0,
+            "HOLD": 0.159,
+            "HIKE-25": 0.841
+          },
+          "rawTotal": 1
+        }
+      ]
+    },
+    {
+      "date": "2027-04-28",
+      "venues": []
+    },
+    {
+      "date": "2027-06-09",
+      "venues": [
+        {
+          "id": "kalshi",
+          "name": "Kalshi",
+          "day": "2027-01-01",
+          "prob": {
+            "cut": 8.415841584158416,
+            "hold": 47.524752475247524,
+            "hike": 44.05940594059406
+          },
+          "raw": {
+            "CUT-50": 0.02,
+            "CUT-25": 0.065,
+            "HOLD": 0.48,
+            "HIKE-25": 0.435,
+            "HIKE-50": 0.01
+          },
+          "rawTotal": 1.01
+        },
+        {
+          "id": "polymarket",
+          "name": "Polymarket.com",
+          "day": "2027-01-01",
+          "prob": {
+            "cut": 7.121364092276831,
+            "hold": 49.64894684052156,
+            "hike": 43.229689067201605
+          },
+          "raw": {
+            "CUT-50": 0.021,
+            "CUT-25": 0.05,
+            "HOLD": 0.495,
+            "HIKE-25": 0.42,
+            "HIKE-50": 0.011000000000000001
+          },
+          "rawTotal": 0.997
+        },
+        {
+          "id": "polymarket_us",
+          "name": "Polymarket US",
+          "day": "2027-01-01",
+          "prob": {
+            "cut": 8.866995073891626,
+            "hold": 47.783251231527096,
+            "hike": 43.34975369458128
+          },
+          "raw": {
+            "CUT-50": 0.025,
+            "CUT-25": 0.065,
+            "HOLD": 0.485,
+            "HIKE-25": 0.425,
+            "HIKE-50": 0.015
+          },
+          "rawTotal": 1.015
+        },
+        {
+          "id": "futures",
+          "name": "CME Fed Funds Futures (Modell)",
+          "day": "2027-01-01",
+          "prob": {
+            "cut": 0,
+            "hold": 51.4,
+            "hike": 48.6
+          },
+          "raw": {
+            "HOLD": 0.514,
+            "HIKE-25": 0.486
+          },
+          "rawTotal": 1
+        }
+      ]
+    },
+    {
+      "date": "2027-07-28",
+      "venues": []
+    },
+    {
+      "date": "2027-09-15",
+      "venues": [
+        {
+          "id": "kalshi",
+          "name": "Kalshi",
+          "day": "2027-01-01",
+          "prob": {
+            "cut": 15.942028985507248,
+            "hold": 78.2608695652174,
+            "hike": 5.797101449275362
+          },
+          "raw": {
+            "CUT-50": 0.01,
+            "CUT-25": 0.155,
+            "HOLD": 0.81,
+            "HIKE-25": 0.055,
+            "HIKE-50": 0.005
+          },
+          "rawTotal": 1.035
+        },
+        {
+          "id": "futures",
+          "name": "CME Fed Funds Futures (Modell)",
+          "day": "2027-01-01",
+          "prob": {
+            "cut": 0,
+            "hold": 92,
+            "hike": 8
+          },
+          "raw": {
+            "HOLD": 0.92,
+            "HIKE-25": 0.08
+          },
+          "rawTotal": 1
+        }
+      ]
+    },
+    {
+      "date": "2027-11-17",
+      "venues": []
+    },
+    {
+      "date": "2028-01-26",
+      "venues": []
     }
   ]
 }

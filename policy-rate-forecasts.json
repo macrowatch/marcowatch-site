@@ -1,0 +1,275 @@
+{
+  "schema": "macrowatch-policy-bank-projections-v1",
+  "checkedAt": "2027-01-01T20:48:13.475138+00:00",
+  "reference": {
+    "quarter": "2026-Q4",
+    "rates": {
+      "USA": 4.125,
+      "EUR": 2.75,
+      "JPN": 1.5,
+      "GBR": 4.0
+    },
+    "urls": [
+      "https://economics.td.com/gbl-2026-g7",
+      "https://www.federalreserve.gov/newsevents/pressreleases/monetary20261209a.htm"
+    ]
+  },
+  "sources": [
+    {
+      "id": "td",
+      "name": "TD Economics",
+      "date": "2026-12",
+      "url": "https://economics.td.com/us-forecast-tables",
+      "rates": {
+        "USA": {
+          "2027-Q1": 4.75,
+          "2027-Q2": 4.75,
+          "2027-Q3": 4.75,
+          "2027-Q4": 4.75,
+          "2028-Q1": 4.25,
+          "2028-Q2": 4,
+          "2028-Q3": 3.75,
+          "2028-Q4": 3.5
+        },
+        "EUR": {
+          "2027-Q1": 2.75,
+          "2027-Q2": 2.75,
+          "2027-Q3": 2.75,
+          "2027-Q4": 2.75
+        },
+        "GBR": {
+          "2027-Q1": 4.25,
+          "2027-Q2": 4.25,
+          "2027-Q3": 4.25,
+          "2027-Q4": 4.25
+        },
+        "JPN": {
+          "2027-Q2": 2,
+          "2027-Q3": 2,
+          "2027-Q4": 2
+        }
+      },
+      "fedBasis": "upper",
+      "detail": "Fed Funds Target Rate; US-Tabelle. Weitere Zentralbanken siehe separater Bericht derselben Bank.",
+      "evidence": {
+        "EUR": {
+          "date": "2026-12-18",
+          "url": "https://economics.td.com/gbl-2026-g7"
+        },
+        "GBR": {
+          "date": "2026-12-18",
+          "url": "https://economics.td.com/gbl-2026-g7"
+        },
+        "JPN": {
+          "date": "2026-12-18",
+          "url": "https://economics.td.com/gbl-2026-g7"
+        }
+      }
+    },
+    {
+      "id": "ing",
+      "name": "ING",
+      "date": "2026-12-10",
+      "url": "https://think.ing.com/forecasts/",
+      "rates": {
+        "USA": {
+          "2027-Q1": 4.5,
+          "2027-Q2": 4.5,
+          "2027-Q3": 4.5,
+          "2027-Q4": 4.25
+        },
+        "EUR": {
+          "2027-Q1": 2.75,
+          "2027-Q2": 2.75,
+          "2027-Q3": 2.75,
+          "2027-Q4": 2.5
+        },
+        "JPN": {
+          "2027-Q1": 1.5,
+          "2027-Q2": 1.75,
+          "2027-Q3": 1.75,
+          "2027-Q4": 1.75
+        },
+        "GBR": {
+          "2027-Q1": 4.25,
+          "2027-Q2": 4.25,
+          "2027-Q3": 4.25,
+          "2027-Q4": 4
+        }
+      },
+      "fedBasis": "upper",
+      "detail": "G10 policy rates (end of period)."
+    },
+    {
+      "id": "scotia",
+      "name": "Scotiabank",
+      "date": "2026-12-10",
+      "url": "https://www.scotiabank.com/content/dam/scotiabank/sub-brands/scotiabank-economics/english/documents/forecast-tables/forecast20261210.pdf#page=7",
+      "rates": {
+        "USA": {
+          "2027-Q1": 4.75,
+          "2027-Q2": 5,
+          "2027-Q3": 5,
+          "2027-Q4": 5,
+          "2028-Q1": 4.75,
+          "2028-Q2": 4.5,
+          "2028-Q3": 4.25,
+          "2028-Q4": 4
+        },
+        "EUR": {
+          "2027-Q1": 3,
+          "2027-Q2": 3,
+          "2027-Q3": 3,
+          "2027-Q4": 3,
+          "2028-Q1": 2.75,
+          "2028-Q2": 2.5,
+          "2028-Q3": 2.25,
+          "2028-Q4": 2.25
+        },
+        "JPN": {
+          "2027-Q1": 1.75,
+          "2027-Q2": 1.75,
+          "2027-Q3": 1.75,
+          "2027-Q4": 1.75,
+          "2028-Q1": 1.5,
+          "2028-Q2": 1.5,
+          "2028-Q3": 1.5,
+          "2028-Q4": 1.5
+        },
+        "GBR": {
+          "2027-Q1": 4.5,
+          "2027-Q2": 4.5,
+          "2027-Q3": 4.5,
+          "2027-Q4": 4.5,
+          "2028-Q1": 4.25,
+          "2028-Q2": 4,
+          "2028-Q3": 3.75,
+          "2028-Q4": 3.5
+        }
+      },
+      "fedBasis": "upper"
+    },
+    {
+      "id": "bnp",
+      "name": "BNP Paribas",
+      "date": "2026-12-07",
+      "url": "https://economic-research.bnpparibas.com/pdf/en-US/nowcasts-updated-scenario-forecasts-Economic-Research-7-December-2026-12/7/2026%2C53822#page=2",
+      "rates": {
+        "USA": {
+          "2027-Q1": 4.75,
+          "2027-Q2": 4.75,
+          "2027-Q3": 4.75,
+          "2027-Q4": 4.75,
+          "2028-Q1": 4.75,
+          "2028-Q2": 4.75,
+          "2028-Q3": 4.75,
+          "2028-Q4": 4.75
+        },
+        "EUR": {
+          "2027-Q1": 2.75,
+          "2027-Q2": 2.75,
+          "2027-Q3": 2.75,
+          "2027-Q4": 2.75,
+          "2028-Q1": 2.75,
+          "2028-Q2": 2.75,
+          "2028-Q3": 2.75,
+          "2028-Q4": 2.75
+        }
+      },
+      "fedBasis": "upper"
+    },
+    {
+      "id": "rbc",
+      "name": "RBC Economics",
+      "date": "2026-12",
+      "url": "https://www.rbc.com/en/economics/wp-content/uploads/sites/23/2026/12/RBC-Economics-Int-rates-%E2%80%94-Dec-2026-UPDATED.pdf#page=1",
+      "rates": {
+        "USA": {
+          "2027-Q1": 4.64,
+          "2027-Q2": 4.64,
+          "2027-Q3": 4.64,
+          "2027-Q4": 4.64
+        },
+        "EUR": {
+          "2027-Q1": 2.75,
+          "2027-Q2": 2.75,
+          "2027-Q3": 2.75,
+          "2027-Q4": 2.75
+        },
+        "GBR": {
+          "2027-Q1": 4.25,
+          "2027-Q2": 4.5,
+          "2027-Q3": 4.5,
+          "2027-Q4": 4.5
+        }
+      },
+      "fedBasis": "midpoint"
+    },
+    {
+      "id": "unicredit",
+      "name": "UniCredit",
+      "date": "2026-11-30",
+      "url": "https://www.the-investment-institute.unicredit.eu/fileadmin/TheInstitute/YearlyCompass/2026-11-30_Compass2027.pdf#page=78",
+      "rates": {
+        "EUR": {
+          "2027-Q1": 3,
+          "2027-Q2": 3,
+          "2027-Q3": 3,
+          "2027-Q4": 3,
+          "2028-Q1": 3,
+          "2028-Q2": 3,
+          "2028-Q3": 2.75,
+          "2028-Q4": 2.5
+        },
+        "JPN": {
+          "2027-Q1": 1.75,
+          "2027-Q2": 1.75,
+          "2027-Q3": 2,
+          "2027-Q4": 2,
+          "2028-Q1": 2,
+          "2028-Q2": 2.25,
+          "2028-Q3": 2.25,
+          "2028-Q4": 2.5
+        },
+        "GBR": {
+          "2027-Q1": 4.5,
+          "2027-Q2": 4.75,
+          "2027-Q3": 4.75,
+          "2027-Q4": 4.75,
+          "2028-Q1": 4.75,
+          "2028-Q2": 4.75,
+          "2028-Q3": 4.5,
+          "2028-Q4": 4.25
+        }
+      },
+      "detail": "Fed-Wert nicht verwendet, weil die Bandbreitenbasis nicht eindeutig ist."
+    },
+    {
+      "id": "standard",
+      "name": "Standard Chartered",
+      "date": "2026-12-11",
+      "url": "https://www.sc.com/en/uploads/sites/66/content/docs/wm-outlook-2027-rebalancing-for-mid-cycle-privatebank-11-december-2026.pdf#page=14",
+      "rates": {
+        "EUR": {
+          "2027-Q1": 2.75,
+          "2027-Q2": 2.75,
+          "2027-Q3": 2.5,
+          "2027-Q4": 2.5
+        },
+        "JPN": {
+          "2027-Q1": 1.75,
+          "2027-Q2": 2,
+          "2027-Q3": 2,
+          "2027-Q4": 2
+        },
+        "GBR": {
+          "2027-Q1": 4.5,
+          "2027-Q2": 4.5,
+          "2027-Q3": 4.5,
+          "2027-Q4": 4.25
+        }
+      },
+      "detail": "Fed-Wert nicht verwendet, weil die Bandbreitenbasis nicht eindeutig ist."
+    }
+  ]
+}
