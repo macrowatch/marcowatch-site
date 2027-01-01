@@ -4,7 +4,7 @@ on:
     branches: [main]
   workflow_dispatch:
   workflow_run:
-    workflows: ["Sync MacroWatch data from private source", "Sync MacroWatch model data", "Refresh public stock directory", "Refresh S&P 500 market quote"]
+    workflows: ["Sync MacroWatch data from private source", "Sync MacroWatch model data", "Refresh public stock directory", "Refresh S&P 500 market quote", "Refresh US CPI forecasts"]
     types: [completed]
 permissions:
   contents: read
@@ -33,6 +33,8 @@ jobs:
         run: node --test .github/scripts/test-consensus.cjs
       - name: Test US inflation consensus
         run: node --test .github/scripts/test-inflation-consensus.cjs
+      - name: Test direct CPI refresh parsing
+        run: python3 .github/scripts/test-refresh-inflation.py
       - name: Assemble and verify complete overview data
         run: python3 .github/scripts/build-overview.py
       - name: Configure Pages

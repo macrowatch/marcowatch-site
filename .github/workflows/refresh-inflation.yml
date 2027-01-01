@@ -1,0 +1,39 @@
+name: Refresh US CPI forecasts
+on:
+  schedule:
+    - cron: '17 * * * *'
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - '.github/scripts/refresh-inflation.py'
+      - '.github/workflows/refresh-inflation.yml'
+permissions:
+  contents: write
+concurrency:
+  group: us-cpi-refresh
+  cancel-in-progress: false
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - run: python3 .github/scripts/test-refresh-inflation.py
+      - name: Fetch and append verified source revisions
+        run: |
+          git config user.name "MacroWatch forecast monitor"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          for attempt in 1 2 3; do
+            git fetch origin main
+            git reset --hard origin/main
+            python3 .github/scripts/refresh-inflation.py
+            node --test .github/scripts/test-inflation-consensus.cjs
+            git add inflation-consensus.json
+            if git diff --cached --quiet; then exit 0; fi
+            git commit -m "Refresh verified CPI forecasts and source status"
+            if git push origin HEAD:main; then exit 0; fi
+          done
+          exit 1
