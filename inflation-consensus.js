@@ -101,9 +101,9 @@ function revisionTable(h,year){
 function start(w){
  const d=w.document;let payload=null,failed=false,year=null,historyQuarter=1,version=0,lastPanel=null,lastKey='',loading=false,dialog=null;
  const styles=d.createElement('style');styles.textContent=`
- #mwInflationConsensus{min-width:0;display:flex;flex-direction:column;justify-content:center;gap:6px}
- .mwi-head{display:flex;justify-content:space-between;align-items:center;gap:6px}
- .mwi-actions{display:flex;gap:5px;align-items:center}
+ #mwInflationConsensus{grid-column:1/-1;min-width:0;display:flex;flex-direction:column;justify-content:center;gap:6px}
+ .mwi-head{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:6px}
+ .mwi-actions{display:flex;flex:0 0 auto;gap:5px;align-items:center}
  .mwi-btn,.mwi-select{color:inherit;background:var(--control,#18202d);border:1px solid var(--line,#4b5563);border-radius:6px;padding:4px 7px;font:inherit;cursor:pointer}
  .mwi-zoom{font-size:17px;line-height:1;min-width:31px;min-height:31px}
  .mwi-chartbtn{border:0;background:transparent;color:inherit;padding:0;cursor:zoom-in;display:block;width:100%;text-align:left}
