@@ -1,7 +1,7 @@
 {
   "schema": "macrowatch-us-cpi-consensus-v1",
   "metric": "US headline CPI, quarterly year-on-year percent change",
-  "checkedAt": "2027-01-01T19:58:00Z",
+  "checkedAt": "2027-01-01T20:04:50.368Z",
   "sources": [
     {
       "id": "td",
@@ -138,6 +138,95 @@
             "2028-Q2": 1.8,
             "2028-Q3": 2,
             "2028-Q4": 2.1
+          }
+        }
+      ]
+    },
+    {
+      "id": "goldman-sachs",
+      "name": "Goldman Sachs",
+      "check": "uncertain",
+      "evidenceUrl": "https://www.goldmansachs.com/insights/goldman-sachs-research/us-economics-outlook-end-of-the-inflation-shocks/",
+      "note": "Öffentlicher Ausblick, vollständige CPI-Quartalstabelle nicht zugänglich.",
+      "releases": []
+    },
+    {
+      "id": "jpmorgan",
+      "name": "JPMorgan",
+      "check": "uncertain",
+      "evidenceUrl": "https://www.jpmorgan.com/insights/global-research/outlook/market-outlook",
+      "note": "Öffentlicher Ausblick mit Kern-PCE; vollständige Headline-CPI-Quartale fehlen.",
+      "releases": []
+    },
+    {
+      "id": "morgan-stanley",
+      "name": "Morgan Stanley",
+      "check": "uncertain",
+      "evidenceUrl": "https://advisor.morganstanley.com/atlantic-legacy-group/documents/field/a/at/atlantic-legacy-group/AM_-_NovEconDeck.pdf#page=17",
+      "note": "Einzelnes CPI-Ziel für Q4; vollständiger Jahrespfad fehlt.",
+      "releases": []
+    },
+    {
+      "id": "bofa",
+      "name": "Bank of America",
+      "check": "uncertain",
+      "evidenceUrl": "https://newsroom.bankofamerica.com/content/newsroom/press-releases/2026/12/bofa-global-research-sees-steady-global-economic-growth-in-2027-",
+      "note": "Öffentlicher Jahresausblick; vollständige CPI-Quartale fehlen.",
+      "releases": []
+    },
+    {
+      "id": "citi",
+      "name": "Citigroup",
+      "check": "uncertain",
+      "evidenceUrl": "https://www.citigroup.com/global/insights/citi-markets-edition-crosscurrents-navigating-2027",
+      "note": "Öffentlicher Inflationsausblick ohne vollständigen numerischen Quartalspfad.",
+      "releases": []
+    },
+    {
+      "id": "deutsche-bank",
+      "name": "Deutsche Bank",
+      "check": "uncertain",
+      "evidenceUrl": "https://unhidea.com/en/articles/deutsche-bank-u-s-headline-cpi-to-fall-then-rise-while-core-f043c025",
+      "note": "Neuere Dezemberprognose nur auszugsweise öffentlich; ältere vollständige Monatsprognose wurde überholt.",
+      "releases": []
+    },
+    {
+      "id": "ubs",
+      "name": "UBS",
+      "check": "uncertain",
+      "evidenceUrl": "https://advisors.ubs.com/mediahandler/media/850391/Year%20Ahead%202027.pdf#page=60",
+      "note": "Jahresprognose verfügbar; vier CPI-Quartalswerte fehlen.",
+      "releases": []
+    },
+    {
+      "id": "barclays",
+      "name": "Barclays",
+      "check": "uncertain",
+      "evidenceUrl": "https://privatebank.barclays.com/insights/outlook-2027-11-2026/same-tune-slower-tempo/",
+      "note": "Öffentlicher Ausblick; vollständige Headline-CPI-Quartalsprognose fehlt.",
+      "releases": []
+    },
+    {
+      "id": "bnp-paribas",
+      "name": "BNP Paribas",
+      "check": "uncertain",
+      "evidenceUrl": "https://economic-research.bnpparibas.com/en/Articles/united-states-growth-holds-up-inflation-persists",
+      "note": "Jahresprognosen verfügbar; vollständige Quartalswerte fehlen.",
+      "releases": []
+    },
+    {
+      "id": "usbank",
+      "name": "U.S. Bank Economics",
+      "check": "verified",
+      "releases": [
+        {
+          "date": "2026-12-01",
+          "url": "https://www.usbank.com/content/dam/usbank/en/documents/pdfs/corporate-and-commercial-banking/december-26-economics.pdf#page=6",
+          "quarters": {
+            "2027-Q1": 3.9,
+            "2027-Q2": 3.1,
+            "2027-Q3": 3.3,
+            "2027-Q4": 2.7
           }
         }
       ]

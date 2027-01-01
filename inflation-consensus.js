@@ -8,7 +8,7 @@ function validate(p){
  if(!p||p.schema!=='macrowatch-us-cpi-consensus-v1'||!Number.isFinite(Date.parse(p.checkedAt))||!Array.isArray(p.sources)||p.sources.length<2)throw Error('Ungültige Inflationsdaten');
  const seen=new Set();
  for(const s of p.sources){
-  if(typeof s.id!=='string'||seen.has(s.id)||typeof s.name!=='string'||!['verified','uncertain','failed'].includes(s.check)||!Array.isArray(s.releases)||!s.releases.length)throw Error('Ungültige Quelle');
+  if(typeof s.id!=='string'||seen.has(s.id)||typeof s.name!=='string'||!['verified','uncertain','failed'].includes(s.check)||!Array.isArray(s.releases)||(!s.releases.length&&(s.check==='verified'||typeof s.note!=='string'||!s.note.trim()))||(s.evidenceUrl!=null&&new URL(s.evidenceUrl).protocol!=='https:'))throw Error('Ungültige Quelle');
   seen.add(s.id);
   for(const r of s.releases){
    if(!/^20\d{2}-(0[1-9]|1[0-2])(?:-(0[1-9]|[12]\d|3[01]))?$/.test(r.date)||!Number.isFinite(Date.parse(r.date))||new URL(r.url).protocol!=='https:'||!r.quarters||!Object.keys(r.quarters).length||Object.entries(r.quarters).some(([k,v])=>!quarter.test(k)||typeof v!=='number'||!Number.isFinite(v)||v< -20||v>50))throw Error('Ungültige Prognose');
@@ -17,10 +17,10 @@ function validate(p){
  }
  return p;
 }
-function years(p){return [...new Set(p.sources.flatMap(s=>Object.keys(s.releases.at(-1).quarters).map(k=>Number(k.slice(0,4)))))].sort((a,b)=>a-b)}
+function years(p){return [...new Set(p.sources.flatMap(s=>Object.keys(s.releases.at(-1)?.quarters||{}).map(k=>Number(k.slice(0,4)))))].sort((a,b)=>a-b)}
 function summarize(p,year){
  const keys=[1,2,3,4].map(q=>year+'-Q'+q);
- const rows=p.sources.map(s=>({...s,...s.releases.at(-1)})).filter(s=>keys.every(k=>Object.hasOwn(s.quarters,k)));
+ const rows=p.sources.map(s=>({...s,...s.releases.at(-1)})).filter(s=>s.quarters&&keys.every(k=>Object.hasOwn(s.quarters,k)));
  return {rows,points:keys.map(k=>{const values=rows.map(s=>s.quarters[k]);return {quarter:k,n:values.length,mean:values.length?values.reduce((a,b)=>a+b,0)/values.length:null,min:values.length?Math.min(...values):null,max:values.length?Math.max(...values):null}})};
 }
 function warning(p,s,failed,now=Date.now()){
@@ -55,7 +55,7 @@ function start(w){
   if(lastPanel===panel&&lastKey===key)return;lastPanel=panel;lastKey=key;
   const opts=payload?years(payload).map(v=>'<option value="'+v+'" '+(v===year?'selected':'')+'>'+v+'</option>').join(''):'';
   const details=panel.querySelector('details')?.open;
-  panel.innerHTML='<div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><div class="name">USA · Inflationserwartung</div>'+(opts?'<select aria-label="Prognosejahr" style="max-width:85px;color:inherit;background:var(--card);border:1px solid var(--border);border-radius:5px;padding:3px">'+opts+'</select>':'')+'</div><div class="date">CPI · Vorjahresrate · Ø '+s.rows.length+' Quellen</div>'+(alert?'<div role="status" style="color:#e99536;font-size:11px">'+esc(alert)+'</div>':'')+(payload?chart(s):'<div class="date">Lade Prognosen …</div>')+(payload?'<details '+(details?'open':'')+' style="font-size:11px"><summary>Quellen &amp; Stand</summary><div>Gleichgewichtet · Schattierung: niedrigste bis höchste Prognose · feste Quartale.</div>'+s.rows.map(r=>'<div><a target="_blank" rel="noopener noreferrer" href="'+esc(r.url)+'">'+esc(r.name)+'</a> · '+esc(r.date)+'</div>').join('')+'<div>Letzte Recherche: '+esc(payload.checkedAt.slice(0,10))+'</div></details>':'');
+  panel.innerHTML='<div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><div class="name">USA · Inflationserwartung</div>'+(opts?'<select aria-label="Prognosejahr" style="max-width:85px;color:inherit;background:var(--card);border:1px solid var(--border);border-radius:5px;padding:3px">'+opts+'</select>':'')+'</div><div class="date">CPI · Vorjahresrate · Ø '+s.rows.length+(payload?'/'+payload.sources.length:'')+' Quellen</div>'+(alert?'<div role="status" style="color:#e99536;font-size:11px">'+esc(alert)+'</div>':'')+(payload?chart(s):'<div class="date">Lade Prognosen …</div>')+(payload?'<details '+(details?'open':'')+' style="font-size:11px"><summary>Quellen &amp; Stand</summary><div>Gleichgewichtet · Schattierung: niedrigste bis höchste Prognose · feste Quartale.</div>'+s.rows.map(r=>'<div><a target="_blank" rel="noopener noreferrer" href="'+esc(r.url)+'">'+esc(r.name)+'</a> · '+esc(r.date)+'</div>').join('')+payload.sources.filter(r=>!s.rows.some(x=>x.id===r.id)).map(r=>'<div style="margin-top:4px">'+(r.evidenceUrl?'<a target="_blank" rel="noopener noreferrer" href="'+esc(r.evidenceUrl)+'">'+esc(r.name)+'</a>':esc(r.name))+' · '+esc(!r.releases.length?'Vorgemerkt – '+(r.note||'Quartalswerte fehlen'):'Für '+year+' keine vollständigen Quartale')+'</div>').join('')+'<div>Letzte Recherche: '+esc(payload.checkedAt.slice(0,10))+'</div></details>':'');
   panel.querySelector('select')?.addEventListener('change',e=>{year=Number(e.target.value);mount()});
  }
  async function load(){if(loading)return;loading=true;const c=new w.AbortController(),timer=w.setTimeout(()=>c.abort(),15000);
