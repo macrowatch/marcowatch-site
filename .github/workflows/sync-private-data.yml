@@ -7,6 +7,7 @@ on:
       - 'index.html'
       - '.github/scripts/refresh-rate-market.cjs'
       - '.github/scripts/refresh-rate-banks.py'
+      - '.github/scripts/refresh-fed-decisions.py'
   schedule:
     - cron: '*/15 * * * *'
   workflow_dispatch:
@@ -132,15 +133,21 @@ jobs:
       - name: Update published quarterly bank rate forecasts
         continue-on-error: true
         run: python3 .github/scripts/refresh-rate-banks.py
+      - name: Verify published FOMC decisions directly at the Fed
+        id: fed_decisions
+        continue-on-error: true
+        run: python3 .github/scripts/refresh-fed-decisions.py
       - name: Record public source checks
         env:
           FED_OUTCOME: ${{ steps.fed.outcome }}
+          FED_DECISIONS_OUTCOME: ${{ steps.fed_decisions.outcome }}
         run: |
           node <<'NODE'
           const fs=require('fs');
           const fresh=JSON.parse(fs.readFileSync('freshness.json'));
           fresh.publicSources ||= {};
           fresh.publicSources.fed = process.env.FED_OUTCOME === 'success' ? 'ok' : 'failed';
+          fresh.publicSources.fedDecisions = process.env.FED_DECISIONS_OUTCOME === 'success' ? 'ok' : 'failed';
           fresh.publicCheckedAt=new Date().toISOString();
           fs.writeFileSync('freshness.json',JSON.stringify(fresh,null,1)+'\n');
           const ver=JSON.parse(fs.readFileSync('version.json'));
@@ -152,7 +159,7 @@ jobs:
           set -e
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add data-part-*.txt freshness.json version.json rate-forecast.json policy-rate-forecasts.json
+          git add data-part-*.txt freshness.json version.json rate-forecast.json policy-rate-forecasts.json fed-decisions.json
           if git diff --cached --quiet; then
             echo "No new data to publish"
             exit 0

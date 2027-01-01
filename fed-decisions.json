@@ -1,0 +1,12 @@
+{
+  "schema": "macrowatch-fed-decisions-v1",
+  "source": "Federal Reserve FOMC statements",
+  "sourceUrl": "https://www.federalreserve.gov/feeds/press_monetary.xml",
+  "decisions": [
+    {
+      "date": "2026-12-09",
+      "action": "hike",
+      "url": "https://www.federalreserve.gov/newsevents/pressreleases/monetary20261209a.htm?v=2"
+    }
+  ]
+}

@@ -1,6 +1,6 @@
 const {test}=require('node:test'),assert=require('node:assert/strict');
 const api=require('../../rate-consensus.js'),{snapshot,calendar}=require('./refresh-rate-market.cjs');
-const bank=require('../../policy-rate-forecasts.json'),published=require('../../rate-forecast.json');
+const published=require('../../rate-forecast.json');
 const now=new Date('2027-01-01T22:00:00Z');
 const rows=(date,venue,day,values)=>['CUT-50','CUT-25','HOLD','HIKE-25','HIKE-50'].flatMap((outcome,i)=>values[i]===null?[]:[{meeting_date:date,venue,day,outcome,probability:values[i]}]);
 test('latest daily snapshot only; no duplicates or historical mixing',()=>{
@@ -18,16 +18,27 @@ test('missing outcomes and stale exchange not a false zero; no market for cancel
  assert.equal(api.marketMeeting(data,'2027-Q4',now).date,'2027-11-17');
  assert.equal(api.marketMeeting(data,'2027-Q4',now).value,null);
 });
-test('current quarter included; rates are separate from probabilities',()=>{
+test('market-only render shows every meeting in its quarter, including January',()=>{
  assert.deepEqual(api.upcoming(now),['2027-Q1','2027-Q2','2027-Q3','2027-Q4']);
- assert.equal(api.bankValue({fedBasis:'upper',rates:{USA:{'2027-Q1':4.75}}},'USA','2027-Q1'),4.625);
- assert.equal(api.bankValue({rates:{USA:{'2027-Q1':4.75}}},'USA','2027-Q1'),null);
- for(const id of ['USA','EUR','JPN','GBR'])for(const q of api.upcoming(now)){const v=api.bankConsensus(bank,id,q);assert.ok(v.n>=3);assert.ok(Number.isFinite(v.mean))}
- assert.ok(api.bankConsensus(bank,'USA','2027-Q1').delta>0);
-});
-test('render publishes all current quarters and sourced market and bank averages',()=>{
+ const mk=snapshot([
+  rows('2027-01-27','kalshi','2027-01-01',[0,.01,.09,.9,0]),
+  rows('2027-03-17','kalshi','2027-01-01',[0,.03,.22,.75,0])
+ ],now);
+ const html=api.render(mk,now);
+ assert.match(html,/27\.01\./);assert.match(html,/17\.03\./);assert.match(html,/2027 · Q1/);assert.match(html,/2027 · Q4/);assert.match(html,/90,0%/);assert.match(html,/75,0%/);
+ assert.doesNotMatch(html,/Bankprognose|Zielbandmitte|Basispunkt|Scotiabank|undefined|NaN/);
  assert.equal(published.schema,'macrowatch-fed-meetings-v2');
- const html=api.render(published,bank,now);
- assert.match(html,/Bankprognose/);assert.match(html,/2027 · Q1/);assert.match(html,/2027 · Q4/);assert.match(html,/N=/);assert.match(html,/17\.11\./);assert.match(html,/Scotiabank/);
- assert.doesNotMatch(html,/undefined|NaN/);
+});
+test('Fed January stays pending regardless of BIS carry-forward; actual statement is required',()=>{
+ const mk=snapshot([rows('2027-01-27','kalshi','2027-01-01',[0,.01,.09,.9,0])],now);
+ const before=api.historyState('Fed (USA)','2027-01',{change:0,rate:4.125},null,mk,now);
+ assert.equal(before.state,'unknown');assert.equal(before.pending,true);assert.match(before.label,/27\.01\.2027/);
+ const after=new Date('2027-01-28T12:00Z');
+ assert.equal(api.historyState('Fed (USA)','2027-01',{change:0},null,mk,after).state,'unknown');
+ const confirmed={schema:'macrowatch-fed-decisions-v1',decisions:[{date:'2027-01-27',action:'hold',url:'https://www.federalreserve.gov/statement'}]};
+ assert.equal(api.historyState('Fed (USA)','2027-01',{change:0},confirmed,mk,after).state,'hold');
+ assert.equal(api.historyState('Fed (USA)','2027-01',{change:0},confirmed,mk,now).state,'unknown');
+ assert.equal(api.historyState('Fed (USA)','2027-01',{change:.25},null,mk,now).state,'unknown');
+ assert.equal(api.historyState('EZB (Eurozone)','2027-01',{change:0},null,mk,now).state,'unknown');
+ assert.equal(api.historyState('EZB (Eurozone)','2026-12',{change:0},null,mk,now).state,'hold');
 });

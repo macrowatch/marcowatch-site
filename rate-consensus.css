@@ -21,3 +21,11 @@
 .mwr-average{font-weight:bold;background:var(--bg)}
 .mwr-details a{color:inherit;text-decoration:underline;text-underline-offset:2px}
 @media(max-width:600px){.mwr-table{min-width:465px}.mwr-table th:first-child{width:25%;font-size:11px}.mwr-table td{padding:7px 2px}.mwr-table strong{font-size:12px}.mwr-table small{font-size:9px}.mwr-breakdown{font-size:8px}}
+
+.mwr-table .mwr-quarter{background:transparent;padding:0;vertical-align:top}
+.mwr-market-card{padding:9px 3px;border-radius:4px;background:var(--mwr-color,#394352);color:#fff;margin-bottom:3px;min-height:64px;box-sizing:border-box}
+.mwr-market-card small{margin:0 0 4px;opacity:.95}
+.mwr-market-card .mwr-breakdown{font-size:10px;white-space:normal;line-height:1.35}
+.mwr-market-card.mwr-empty{min-height:64px}
+#cbHeatmap [hidden],#cbHmDlg [hidden]{display:none!important}
+.hm-cell.mwr-pending{background:#394352!important;outline:1px dashed #8290a1;outline-offset:-1px}
