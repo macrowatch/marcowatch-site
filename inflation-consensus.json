@@ -39,7 +39,7 @@
           "recordedAt": "2027-01-01T20:20:15.185173+00:00"
         }
       ],
-      "checkedAt": "2027-01-01T20:20:15.185173+00:00",
+      "checkedAt": "2027-01-01T20:34:36.386077+00:00",
       "directCheck": "ok",
       "observations": [
         {
@@ -55,6 +55,14 @@
           "value": 2.1,
           "date": "2026-12",
           "url": "https://economics.td.com/us-forecast-tables"
+        },
+        {
+          "metric": "cpi_annual",
+          "period": "2026",
+          "value": 3.4,
+          "date": "2026-12",
+          "url": "https://economics.td.com/us-forecast-tables",
+          "recordedAt": "2027-01-01T20:34:36.386077+00:00"
         }
       ]
     },
@@ -91,7 +99,7 @@
           "recordedAt": "2027-01-01T20:17:52.164788+00:00"
         }
       ],
-      "checkedAt": "2027-01-01T20:17:52.164788+00:00",
+      "checkedAt": "2027-01-01T20:34:36.386077+00:00",
       "directCheck": "ok",
       "observations": [
         {
@@ -107,6 +115,14 @@
           "value": 2.0,
           "date": "2026-12-10",
           "url": "https://think.ing.com/forecasts/"
+        },
+        {
+          "metric": "cpi_annual",
+          "period": "2026",
+          "value": 3.4,
+          "date": "2026-12-10",
+          "url": "https://think.ing.com/forecasts/",
+          "recordedAt": "2027-01-01T20:34:36.386077+00:00"
         }
       ]
     },
