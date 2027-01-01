@@ -4,9 +4,25 @@
   "sourceUrl": "https://www.federalreserve.gov/feeds/press_monetary.xml",
   "decisions": [
     {
+      "date": "2026-07-29",
+      "action": "hold",
+      "url": "https://www.federalreserve.gov/newsevents/pressreleases/monetary20260729a.htm"
+    },
+    {
+      "date": "2026-09-16",
+      "action": "hike",
+      "url": "https://www.federalreserve.gov/newsevents/pressreleases/monetary20260916a.htm"
+    },
+    {
+      "date": "2026-10-28",
+      "action": "hold",
+      "url": "https://www.federalreserve.gov/newsevents/pressreleases/monetary20261028a.htm"
+    },
+    {
       "date": "2026-12-09",
       "action": "hike",
       "url": "https://www.federalreserve.gov/newsevents/pressreleases/monetary20261209a.htm?v=2"
     }
-  ]
+  ],
+  "checkedAt": "2027-01-01T21:06:05.177645+00:00"
 }
