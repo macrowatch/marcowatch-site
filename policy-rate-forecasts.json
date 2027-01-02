@@ -110,9 +110,8 @@
       },
       "fedBasis": "upper",
       "detail": "G10 policy rates (end of period).",
-      "checkedAt": "2027-01-02T00:24:59.713478+00:00",
-      "directCheck": "failed",
-      "directError": "<urlopen error timed out>"
+      "checkedAt": "2027-01-02T14:25:52.545973+00:00",
+      "directCheck": "ok"
     },
     {
       "id": "scotia",
