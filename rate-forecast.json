@@ -1,6 +1,6 @@
 {
   "schema": "macrowatch-fed-meetings-v2",
-  "checkedAt": "2027-01-02T00:24:59.589Z",
+  "checkedAt": "2027-01-02T06:54:08.534Z",
   "calendarUrl": "https://www.federalreserve.gov/newsevents/pressreleases/monetary20261112a.htm",
   "source": "PredictionMarketsPicks",
   "attribution": "PredictionMarketsPicks (CC BY 4.0); Futures-Modell, Kalshi KXFEDDECISION, Polymarket.com und Polymarket US",
@@ -32,18 +32,18 @@
           "name": "Polymarket.com",
           "day": "2027-01-02",
           "prob": {
-            "cut": 0.5961251862891207,
-            "hold": 7.451564828614009,
-            "hike": 91.95230998509687
+            "cut": 0.5937654626422564,
+            "hold": 8.411677387431965,
+            "hike": 90.99455714992578
           },
           "raw": {
             "CUT-25": 0.0025,
             "CUT-50": 0.0035,
-            "HIKE-25": 0.915,
-            "HIKE-50": 0.0105,
-            "HOLD": 0.075
+            "HIKE-25": 0.905,
+            "HIKE-50": 0.0145,
+            "HOLD": 0.085
           },
-          "rawTotal": 1.0065
+          "rawTotal": 1.0105
         },
         {
           "id": "polymarket_us",
@@ -89,36 +89,36 @@
           "name": "Kalshi",
           "day": "2027-01-02",
           "prob": {
-            "cut": 2.9411764705882355,
-            "hold": 24.509803921568626,
-            "hike": 72.54901960784314
+            "cut": 2.912621359223301,
+            "hold": 25.24271844660194,
+            "hike": 71.84466019417476
           },
           "raw": {
             "CUT-25": 0.025,
             "CUT-50": 0.005,
             "HIKE-25": 0.725,
             "HIKE-50": 0.015,
-            "HOLD": 0.25
+            "HOLD": 0.26
           },
-          "rawTotal": 1.02
+          "rawTotal": 1.03
         },
         {
           "id": "polymarket",
           "name": "Polymarket.com",
           "day": "2027-01-02",
           "prob": {
-            "cut": 3.408521303258146,
-            "hold": 24.56140350877193,
-            "hike": 72.03007518796993
+            "cut": 3.470500743678731,
+            "hold": 25.285076846802184,
+            "hike": 71.24442240951907
           },
           "raw": {
             "CUT-25": 0.0275,
-            "CUT-50": 0.0065,
+            "CUT-50": 0.0075,
             "HIKE-25": 0.705,
             "HIKE-50": 0.0135,
-            "HOLD": 0.245
+            "HOLD": 0.255
           },
-          "rawTotal": 0.9974999999999999
+          "rawTotal": 1.0085
         },
         {
           "id": "polymarket_us",
@@ -182,36 +182,36 @@
           "name": "Polymarket.com",
           "day": "2027-01-02",
           "prob": {
-            "cut": 9.362549800796813,
-            "hold": 46.31474103585658,
-            "hike": 44.322709163346616
+            "cut": 9.402985074626864,
+            "hold": 46.26865671641791,
+            "hike": 44.32835820895522
           },
           "raw": {
             "CUT-25": 0.065,
-            "CUT-50": 0.029,
+            "CUT-50": 0.0295,
             "HIKE-25": 0.405,
-            "HIKE-50": 0.04,
+            "HIKE-50": 0.0405,
             "HOLD": 0.465
           },
-          "rawTotal": 1.004
+          "rawTotal": 1.0050000000000001
         },
         {
           "id": "polymarket_us",
           "name": "Polymarket US",
           "day": "2027-01-02",
           "prob": {
-            "cut": 11.055276381909547,
-            "hold": 44.723618090452256,
-            "hike": 44.22110552763819
+            "cut": 11.167512690355329,
+            "hold": 45.17766497461928,
+            "hike": 43.654822335025386
           },
           "raw": {
             "CUT-25": 0.075,
             "CUT-50": 0.035,
-            "HIKE-25": 0.415,
+            "HIKE-25": 0.405,
             "HIKE-50": 0.025,
             "HOLD": 0.445
           },
-          "rawTotal": 0.9950000000000001
+          "rawTotal": 0.9850000000000001
         },
         {
           "id": "futures",
@@ -239,18 +239,18 @@
           "name": "Polymarket.com",
           "day": "2027-01-02",
           "prob": {
-            "cut": 7.032418952618455,
-            "hold": 49.37655860349127,
-            "hike": 43.591022443890274
+            "cut": 6.46275283670449,
+            "hold": 49.82733103108041,
+            "hike": 43.70991613221509
           },
           "raw": {
-            "CUT-25": 0.05,
+            "CUT-25": 0.045,
             "CUT-50": 0.0205,
-            "HIKE-25": 0.42,
-            "HIKE-50": 0.017,
-            "HOLD": 0.495
+            "HIKE-25": 0.425,
+            "HIKE-50": 0.018,
+            "HOLD": 0.505
           },
-          "rawTotal": 1.0025
+          "rawTotal": 1.0135
         },
         {
           "id": "polymarket_us",
