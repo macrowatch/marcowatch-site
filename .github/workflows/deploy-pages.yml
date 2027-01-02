@@ -4,7 +4,7 @@ on:
     branches: [main]
   workflow_dispatch:
   workflow_run:
-    workflows: ["Sync MacroWatch data from private source", "Sync MacroWatch model data", "Refresh public stock directory", "Refresh S&P 500 market quote", "Refresh US CPI forecasts"]
+    workflows: ["Sync MacroWatch data from private source", "Sync MacroWatch model data", "Refresh public stock directory", "Refresh S&P 500 market quote", "Refresh US CPI forecasts", "Refresh Fed repo liquidity"]
     types: [completed]
 permissions:
   contents: read
@@ -40,6 +40,10 @@ jobs:
           node --test .github/scripts/test-rate-consensus.cjs
           python3 .github/scripts/test-refresh-rate-banks.py
           python3 .github/scripts/test-refresh-fed-decisions.py
+      - name: Test Fed overnight repo data and chart
+        run: |
+          python3 .github/scripts/test-refresh-fed-repo.py
+          node --test .github/scripts/test-fed-repo.cjs
       - name: Assemble and verify complete overview data
         run: python3 .github/scripts/build-overview.py
       - name: Configure Pages

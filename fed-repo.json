@@ -1,0 +1,17 @@
+{
+  "schema": "macrowatch-fed-repo-v1",
+  "series": "RPONTTLD",
+  "source": "Federal Reserve Bank of New York via FRED",
+  "sourceUrl": "https://fred.stlouisfed.org/series/RPONTTLD",
+  "unit": "Mrd. USD",
+  "checkedAt": null,
+  "expectedDate": "2026-12-31",
+  "status": "initializing",
+  "lastSuccessAt": null,
+  "points": [
+    [
+      "2026-12-31",
+      20.5
+    ]
+  ]
+}
