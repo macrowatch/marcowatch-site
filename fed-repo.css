@@ -8,7 +8,7 @@
 .mwfr-source{color:var(--muted);font-size:10px;line-height:1.55;margin-top:3px}
 .mwfr-source a{color:var(--accent);text-decoration:underline}
 .mwfr-warning{color:#e5a84b;font-size:11px;line-height:1.4;padding:5px 0}
-#mwFedRepoDialog{background:var(--panel);color:var(--text);border:1px solid var(--line);border-radius:8px;width:min(1080px,94vw);max-height:90vh;padding:18px;overflow:auto;box-sizing:border-box}
+#mwFedRepoDialog{background:var(--panel);color:var(--text);border:1px solid var(--line);border-radius:8px;width:min(1080px,94vw);max-width:94vw;max-height:90vh;padding:18px;overflow:auto;box-sizing:border-box}
 #mwFedRepoDialog::backdrop{background:rgba(0,0,0,.7)}
 #mwFedRepoDialog .value{font-size:26px;font-weight:700;margin:5px 0}
 #mwFedRepoDialog .date{font-size:12px;color:var(--muted)}
@@ -17,4 +17,4 @@
 .mwfr-ranges .active{background:var(--accent);color:white;border-color:var(--accent)}
 .mwfr-large{width:100%;touch-action:pan-y}
 .mwfr-large .mwfr-readout{font-size:13px}
-@media(max-width:600px){#mwFedRepoDialog{width:96vw;padding:12px}#mwFedRepoDialog .value{font-size:22px}}
+@media(max-width:600px){#mwFedRepoDialog{width:96vw;max-width:96vw;padding:12px}#mwFedRepoDialog .value{font-size:22px}}

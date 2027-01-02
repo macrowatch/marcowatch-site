@@ -42,14 +42,15 @@ function makeScale(points,W,H){
  step=[1,2,2.5,5,10].map(v=>v*exp).find(v=>v>=raw)||10*exp,top=Math.ceil(Math.max(max,1)/step)*step;
  return {L,R,T,B,iw,ih,start,end,span,top,step,x:t=>L+(t-start)/span*iw,y:v=>T+ih-v/top*ih};
 }
+function dimensions(large){return large==='narrow'?[560,320,15]:large?[1000,320,12]:[360,164,9]}
 function chart(points,large=false){
  if(!points.length)return '<div class="sparkempty">Keine verifizierten Repo-Daten verfügbar</div>';
- const W=large?1000:360,H=large?320:164,s=makeScale(points,W,H), baseline=s.y(0),text=large?12:9;
+ const [W,H,text]=dimensions(large),s=makeScale(points,W,H), baseline=s.y(0);
  const grid=Array.from({length:Math.round(s.top/s.step)+1},(_,i)=>i*s.step).map(v=>'<line x1="'+s.L+'" y1="'+s.y(v).toFixed(2)+'" x2="'+(W-s.R)+'" y2="'+s.y(v).toFixed(2)+'" stroke="var(--line)" stroke-width="1"/><text x="'+(s.L-6)+'" y="'+(s.y(v)+3)+'" fill="var(--muted)" text-anchor="end" font-size="'+text+'">'+fmt(v,2)+'</text>').join('');
  const path=points.filter(p=>p[1]>0).map(p=>'M'+s.x(dateMs(p[0])).toFixed(2)+' '+baseline.toFixed(2)+'V'+s.y(p[1]).toFixed(2)).join('');
  const barwidth=Math.max(1,Math.min(large?7:4,s.iw/(s.span/MS+1)*.86));
- const ticks=points.length===1?[points[0]]:[points[0],points[Math.floor(points.length/2)],points.at(-1)];
- const labels=ticks.map((p,i)=>'<text x="'+s.x(dateMs(p[0])).toFixed(2)+'" y="'+(H-7)+'" text-anchor="'+(i===0?'start':i===ticks.length-1?'end':'middle')+'" font-size="'+text+'" fill="var(--muted)">'+esc(day(p[0]))+'</text>').join('');
+ const count=large===true?5:3,ticks=points.length===1?[s.start]:Array.from({length:count},(_,i)=>s.start+(s.end-s.start)*i/(count-1));
+ const labels=ticks.map((t,i)=>'<text x="'+s.x(t).toFixed(2)+'" y="'+(H-7)+'" text-anchor="'+(i===0?'start':i===ticks.length-1?'end':'middle')+'" font-size="'+text+'" fill="var(--muted)">'+esc(day(new Date(t).toISOString().slice(0,10)))+'</text>').join('');
  return '<svg viewBox="0 0 '+W+' '+H+'" role="img" aria-label="Täglich bereitgestellte Fed-Overnight-Repo-Liquidität in Milliarden US-Dollar" style="display:block;width:100%;height:auto">'+grid+'<path d="'+path+'" stroke="#2ba979" stroke-width="'+barwidth.toFixed(2)+'" fill="none" stroke-linecap="butt"/>'+labels+'<line class="mwfr-cross" x1="0" x2="0" y1="'+s.T+'" y2="'+baseline+'" stroke="var(--text)" stroke-dasharray="3 3" opacity="0"/><circle class="mwfr-point" cx="0" cy="0" r="'+(large?4:3)+'" fill="#2ba979" stroke="var(--text)" opacity="0"/></svg>';
 }
 function nearest(points,t){
@@ -60,7 +61,7 @@ function nearest(points,t){
 function bindChart(host,points,large){
  if(!points.length||!host)return;
  const svg=host.querySelector('svg'),readout=host.querySelector('.mwfr-readout');if(!svg||!readout)return;
- const line=svg.querySelector('.mwfr-cross'),dot=svg.querySelector('.mwfr-point'),W=large?1000:360,H=large?320:164,s=makeScale(points,W,H);
+ const line=svg.querySelector('.mwfr-cross'),dot=svg.querySelector('.mwfr-point'),[W,H]=dimensions(large),s=makeScale(points,W,H);
  let index=points.length-1;
  function show(i){
   index=Math.max(0,Math.min(points.length-1,i));const p=points[index],x=s.x(dateMs(p[0])),y=s.y(p[1]);
@@ -92,11 +93,11 @@ function start(w){
  function renderDialog(){
   if(!dialog?.open)return;
   const alert=warning(payload,failed),key=[version,mode,alert].join('|');if(dialogKey===key)return;dialogKey=key;
-  const pts=select(payload?.points||[],mode);
-  dialog.innerHTML='<div class="mwfr-head"><h2 id="mwfr-title">Fed · Repo-Liquidität (Overnight)</h2><button class="btn" type="button" data-mwfr-close>Schließen</button></div><div class="value">'+textLatest()+'</div><div class="date">'+(latest()?'Tagesbetrag · Stand '+day(latest()[0]):'Keine Daten')+'</div>'+(alert?'<div class="mwfr-warning" role="status">'+esc(alert)+'</div>':'')+'<div role="group" aria-label="Chartzeitraum" class="mwfr-ranges">'+RANGES.map(([r,label])=>'<button type="button" class="btn '+(mode===r?'active':'')+'" aria-pressed="'+(mode===r)+'" data-mwfr-range="'+r+'">'+label+'</button>').join('')+'</div><div class="mwfr-large" tabindex="0" aria-label="Mit linker oder rechter Pfeiltaste Daten auswählen">'+chart(pts,true)+'<div class="mwfr-readout" aria-live="polite"></div></div><div class="mwfr-source">'+(pts.length?pts.length+' veröffentlichte Tageswerte · '+day(pts[0][0])+' bis '+day(pts.at(-1)[0])+'<br>':'')+sourceLinks()+'<div>Akzeptierte Beträge der Overnight-Repos (Mrd. USD). Null ist ein veröffentlichter Wert; fehlende Beobachtungen werden nicht ergänzt. Beträge sind brutto und bei Fälligkeit zurückzuführen.</div>'+(payload?.checkedAt?'<div>Letzte Quellenprüfung: '+esc(new Date(payload.checkedAt).toLocaleString('de-DE',{timeZone:'Europe/Berlin'}))+' (Berlin)</div>':'')+'</div>';
+  const pts=select(payload?.points||[],mode),size=w.innerWidth<650?'narrow':true;
+  dialog.innerHTML='<div class="mwfr-head"><h2 id="mwfr-title">Fed · Repo-Liquidität (Overnight)</h2><button class="btn" type="button" data-mwfr-close>Schließen</button></div><div class="value">'+textLatest()+'</div><div class="date">'+(latest()?'Tagesbetrag · Stand '+day(latest()[0]):'Keine Daten')+'</div>'+(alert?'<div class="mwfr-warning" role="status">'+esc(alert)+'</div>':'')+'<div role="group" aria-label="Chartzeitraum" class="mwfr-ranges">'+RANGES.map(([r,label])=>'<button type="button" class="btn '+(mode===r?'active':'')+'" aria-pressed="'+(mode===r)+'" data-mwfr-range="'+r+'">'+label+'</button>').join('')+'</div><div class="mwfr-large" tabindex="0" aria-label="Mit linker oder rechter Pfeiltaste Daten auswählen">'+chart(pts,size)+'<div class="mwfr-readout" aria-live="polite"></div></div><div class="mwfr-source">'+(pts.length?pts.length+' veröffentlichte Tageswerte · '+day(pts[0][0])+' bis '+day(pts.at(-1)[0])+'<br>':'')+sourceLinks()+'<div>Akzeptierte Beträge der Overnight-Repos (Mrd. USD). Null ist ein veröffentlichter Wert; fehlende Beobachtungen werden nicht ergänzt. Beträge sind brutto und bei Fälligkeit zurückzuführen.</div>'+(payload?.checkedAt?'<div>Letzte Quellenprüfung: '+esc(new Date(payload.checkedAt).toLocaleString('de-DE',{timeZone:'Europe/Berlin'}))+' (Berlin)</div>':'')+'</div>';
   dialog.querySelector('[data-mwfr-close]').onclick=()=>dialog.close();
   dialog.querySelectorAll('[data-mwfr-range]').forEach(b=>b.onclick=()=>{mode=b.dataset.mwfrRange;renderDialog();dialog.querySelector('[data-mwfr-range="'+mode+'"]')?.focus()});
-  bindChart(dialog.querySelector('.mwfr-large'),pts,true);
+  bindChart(dialog.querySelector('.mwfr-large'),pts,size);
  }
  function open(trigger){
   if(!dialog){dialog=d.createElement('dialog');dialog.id='mwFedRepoDialog';dialog.setAttribute('aria-labelledby','mwfr-title');d.body.append(dialog);dialog.addEventListener('click',e=>{if(e.target===dialog){const rect=dialog.getBoundingClientRect();if(e.clientX<rect.left||e.clientX>rect.right||e.clientY<rect.top||e.clientY>rect.bottom)dialog.close()}})}
@@ -119,7 +120,7 @@ function start(w){
  }
  function init(){
   let queued=false;new w.MutationObserver(()=>{if(!queued){queued=true;w.requestAnimationFrame(()=>{queued=false;mount()})}}).observe(d.body,{childList:true,subtree:true});
-  mount();load();w.setInterval(load,300000);w.setInterval(()=>{mount();renderDialog()},60000);d.querySelector('#refresh')?.addEventListener('click',load);d.addEventListener('visibilitychange',()=>{if(!d.hidden)load()});
+  mount();load();w.setInterval(load,300000);w.setInterval(()=>{mount();renderDialog()},60000);d.querySelector('#refresh')?.addEventListener('click',load);d.addEventListener('visibilitychange',()=>{if(!d.hidden)load()});w.addEventListener('resize',()=>{if(dialog?.open){dialogKey='';renderDialog()}});
  }
  if(d.readyState==='loading')d.addEventListener('DOMContentLoaded',init,{once:true});else init();
 }
