@@ -4,7 +4,7 @@ on:
     branches: [main]
   workflow_dispatch:
   workflow_run:
-    workflows: ["Sync MacroWatch data from private source", "Sync MacroWatch model data", "Refresh public stock directory", "Refresh S&P 500 market quote", "Refresh US CPI forecasts", "Refresh Fed repo liquidity"]
+    workflows: ["Sync MacroWatch data from private source", "Sync MacroWatch model data", "Refresh public stock directory", "Refresh S&P 500 market quote", "Refresh US CPI forecasts", "Refresh Fed repo liquidity", "Refresh Fed Discount Window"]
     types: [completed]
 permissions:
   contents: read
@@ -44,6 +44,10 @@ jobs:
         run: |
           python3 .github/scripts/test-refresh-fed-repo.py
           node --test .github/scripts/test-fed-repo.cjs
+      - name: Test Fed Discount Window data and chart
+        run: |
+          python3 .github/scripts/test-refresh-fed-discount.py
+          node --test .github/scripts/test-fed-discount.cjs
       - name: Assemble and verify complete overview data
         run: python3 .github/scripts/build-overview.py
       - name: Configure Pages

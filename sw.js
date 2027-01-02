@@ -1,4 +1,4 @@
-const CACHE = 'macrowatch-v25-fed-repo';
+const CACHE = 'macrowatch-v26-fed-discount';
 self.addEventListener('install', event => { event.waitUntil(self.skipWaiting()); });
 self.addEventListener('activate', event => {
   event.waitUntil(caches.keys().then(keys => Promise.all(keys
@@ -10,7 +10,7 @@ self.addEventListener('fetch', event => {
   if (request.method !== 'GET') return;
   const url = new URL(request.url);
   if (url.origin !== location.origin) return;
-  if (/(?:\/data\.json(?:\.gz)?|\/data-part-\d+\.txt|\/version\.json|\/freshness\.json|\/modellwahl61\.json|\/aktienverzeichnis\.json|\/sp500-(?:consensus|market)\.json|\/inflation-consensus\.json|\/fed-repo\.json)$/.test(url.pathname)) {
+  if (/(?:\/data\.json(?:\.gz)?|\/data-part-\d+\.txt|\/version\.json|\/freshness\.json|\/modellwahl61\.json|\/aktienverzeichnis\.json|\/sp500-(?:consensus|market)\.json|\/inflation-consensus\.json|\/fed-(?:repo|discount)\.json)$/.test(url.pathname)) {
     // Never combine old cached parts with a new dataset or cache a failed response.
     event.respondWith(fetch(request, {cache: 'no-store'}));
     return;
