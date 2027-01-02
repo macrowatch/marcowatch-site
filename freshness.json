@@ -1,6 +1,6 @@
 {
- "checkedAt": "2027-01-01T18:35:04.355Z",
- "today": "2027-01-01",
+ "checkedAt": "2027-01-02T00:07:32.429Z",
+ "today": "2027-01-02",
  "summary": {
   "ok": 50,
   "alt": 3,
@@ -29,7 +29,7 @@
   {
    "page": "USA · Seite 1",
    "label": "Staatsanleihen 2 Jahre",
-   "pageDate": "2027-01-01",
+   "pageDate": "2027-01-02",
    "srcDate": "2027-01-01",
    "source": "TradingView TVC:US02Y",
    "status": "ok",
@@ -38,7 +38,7 @@
   {
    "page": "USA · Seite 1",
    "label": "Staatsanleihen 10 Jahre",
-   "pageDate": "2027-01-01",
+   "pageDate": "2027-01-02",
    "srcDate": "2027-01-01",
    "source": "TradingView TVC:US10Y",
    "status": "ok",
@@ -182,7 +182,7 @@
   {
    "page": "USA · Seite 3",
    "label": "US 2Y (Dual-Chart)",
-   "pageDate": "2027-01-01",
+   "pageDate": "2027-01-02",
    "srcDate": "2027-01-01",
    "source": "Treasury + TradingView",
    "status": "ok",
@@ -245,7 +245,7 @@
   {
    "page": "USA · Seite 6",
    "label": "US 1Y",
-   "pageDate": "2027-01-01",
+   "pageDate": "2027-01-02",
    "srcDate": "2027-01-01",
    "source": "Treasury + TradingView",
    "status": "ok",
@@ -263,7 +263,7 @@
   {
    "page": "USA · Seite 7",
    "label": "US 3M … 30Y",
-   "pageDate": "2027-01-01",
+   "pageDate": "2027-01-02",
    "srcDate": "2027-01-01",
    "source": "Treasury + TradingView",
    "status": "ok",
@@ -452,7 +452,7 @@
   {
    "page": "DEU",
    "label": "Staatsanleihen 2 Jahre",
-   "pageDate": "2027-01-01",
+   "pageDate": "2027-01-02",
    "srcDate": "2027-01-01",
    "source": "TradingView TVC:DE02Y",
    "status": "ok",
@@ -461,7 +461,7 @@
   {
    "page": "DEU",
    "label": "Staatsanleihen 10 Jahre",
-   "pageDate": "2027-01-01",
+   "pageDate": "2027-01-02",
    "srcDate": "2027-01-01",
    "source": "TradingView TVC:DE10Y",
    "status": "ok",
@@ -488,7 +488,7 @@
   {
    "page": "FRA",
    "label": "Staatsanleihen 2 Jahre",
-   "pageDate": "2027-01-01",
+   "pageDate": "2027-01-02",
    "srcDate": "2027-01-01",
    "source": "TradingView TVC:FR02Y",
    "status": "ok",
@@ -497,7 +497,7 @@
   {
    "page": "FRA",
    "label": "Staatsanleihen 10 Jahre",
-   "pageDate": "2027-01-01",
+   "pageDate": "2027-01-02",
    "srcDate": "2027-01-01",
    "source": "TradingView TVC:FR10Y",
    "status": "ok",
@@ -524,7 +524,7 @@
   {
    "page": "JPN",
    "label": "Staatsanleihen 2 Jahre",
-   "pageDate": "2027-01-01",
+   "pageDate": "2027-01-02",
    "srcDate": "2027-01-01",
    "source": "TradingView TVC:JP02Y",
    "status": "ok",
@@ -533,7 +533,7 @@
   {
    "page": "JPN",
    "label": "Staatsanleihen 10 Jahre",
-   "pageDate": "2027-01-01",
+   "pageDate": "2027-01-02",
    "srcDate": "2027-01-01",
    "source": "TradingView TVC:JP10Y",
    "status": "ok",
@@ -560,7 +560,7 @@
   {
    "page": "CHN",
    "label": "Staatsanleihen 2 Jahre",
-   "pageDate": "2027-01-01",
+   "pageDate": "2027-01-02",
    "srcDate": "2027-01-01",
    "source": "TradingView TVC:CN02Y",
    "status": "ok",
@@ -569,7 +569,7 @@
   {
    "page": "CHN",
    "label": "Staatsanleihen 10 Jahre",
-   "pageDate": "2027-01-01",
+   "pageDate": "2027-01-02",
    "srcDate": "2027-01-01",
    "source": "TradingView TVC:CN10Y",
    "status": "ok",
@@ -596,7 +596,7 @@
   {
    "page": "AUS",
    "label": "Staatsanleihen 2 Jahre",
-   "pageDate": "2027-01-01",
+   "pageDate": "2027-01-02",
    "srcDate": "2027-01-01",
    "source": "TradingView TVC:AU02Y",
    "status": "ok",
@@ -605,7 +605,7 @@
   {
    "page": "AUS",
    "label": "Staatsanleihen 10 Jahre",
-   "pageDate": "2027-01-01",
+   "pageDate": "2027-01-02",
    "srcDate": "2027-01-01",
    "source": "TradingView TVC:AU10Y",
    "status": "ok",
@@ -631,7 +631,7 @@
   }
  ],
  "fetchRun": {
-  "checkedAt": "2027-01-01T18:34:57.724Z",
+  "checkedAt": "2027-01-02T00:07:23.814Z",
   "total": 41,
   "ok": 41,
   "failed": 0,
@@ -639,17 +639,17 @@
    {
     "label": "Offizielle Wirtschaftsdaten (OECD/IMF/BIS)",
     "status": "ok",
-    "seconds": 28.9
+    "seconds": 34.6
    },
    {
     "label": "Inflation",
     "status": "ok",
-    "seconds": 1.1
+    "seconds": 0.9
    },
    {
     "label": "2J-Renditen (TradingView)",
     "status": "ok",
-    "seconds": 0.7
+    "seconds": 0.9
    },
    {
     "label": "10J-Renditen (TradingView)",
@@ -659,77 +659,77 @@
    {
     "label": "10Y−2Y Länder",
     "status": "ok",
-    "seconds": 2.9
+    "seconds": 2.8
    },
    {
     "label": "US TIPS",
     "status": "ok",
-    "seconds": 1.3
+    "seconds": 1.5
    },
    {
     "label": "Term SOFR 3M + T10Y2Y",
     "status": "ok",
-    "seconds": 1.3
+    "seconds": 1.4
    },
    {
     "label": "SOFR − US 3M",
     "status": "ok",
-    "seconds": 0.8
+    "seconds": 0.7
    },
    {
     "label": "BofA CCC",
     "status": "ok",
-    "seconds": 0.7
+    "seconds": 1
    },
    {
     "label": "US10Y − TIPS10Y",
     "status": "ok",
-    "seconds": 0.9
+    "seconds": 0.7
    },
    {
     "label": "US5Y − TIPS5Y",
     "status": "ok",
-    "seconds": 0.8
+    "seconds": 0.7
    },
    {
     "label": "US10Y − US5Y",
     "status": "ok",
-    "seconds": 0.9
+    "seconds": 0.8
    },
    {
     "label": "SOFR − IORB",
     "status": "ok",
-    "seconds": 1.2
+    "seconds": 0.8
    },
    {
     "label": "WRESBAL",
     "status": "ok",
-    "seconds": 0.9
+    "seconds": 1
    },
    {
     "label": "Fed-Bilanz (WALCL)",
     "status": "ok",
-    "seconds": 3.5
+    "seconds": 2.1
    },
    {
     "label": "CB-Bilanz Heatmap (Fed/BoJ/EZB/BoE)",
     "status": "ok",
-    "seconds": 1.2
+    "seconds": 1.1
    },
    {
     "label": "Leitzins-Charts",
     "status": "ok",
-    "seconds": 2
+    "seconds": 4.8
    },
    {
     "label": "EFFR + SOFR + IORB",
     "status": "ok",
-    "seconds": 2.3
+    "seconds": 1.5
    },
    {
     "label": "SOFR Forward-Kurve",
     "status": "ok",
-    "seconds": 12.9
+    "seconds": 11.7
    },
    {
     "label": "UST + TIPS Kurve",
@@ -739,17 +739,17 @@
    {
     "label": "FHLBank Advances",
     "status": "ok",
-    "seconds": 1.1
+    "seconds": 0.9
    },
    {
     "label": "Fed Funds Volumen",
     "status": "ok",
-    "seconds": 2
+    "seconds": 1.4
    },
    {
     "label": "IORB + US 1Y",
     "status": "ok",
-    "seconds": 0.9
+    "seconds": 1.7
    },
    {
     "label": "MOVE Index",
@@ -764,17 +764,17 @@
    {
     "label": "US 2Y + SOFR",
     "status": "ok",
-    "seconds": 0.6
+    "seconds": 1.1
    },
    {
     "label": "UST + TIPS Seite 7",
     "status": "ok",
-    "seconds": 1.8
+    "seconds": 2.6
    },
    {
     "label": "Repo + MMF",
     "status": "ok",
-    "seconds": 1.3
+    "seconds": 1.4
    },
    {
     "label": "HH + Business Debt",
@@ -784,62 +784,62 @@
    {
     "label": "Kupfer/Gold",
     "status": "ok",
-    "seconds": 0.8
+    "seconds": 0.5
    },
    {
     "label": "Inflations-Charts",
     "status": "ok",
-    "seconds": 2.3
+    "seconds": 2.9
    },
    {
     "label": "BIP-Charts",
     "status": "ok",
-    "seconds": 2.1
+    "seconds": 1.8
    },
    {
     "label": "Reserven/BIP",
     "status": "ok",
-    "seconds": 1
+    "seconds": 1.3
    },
    {
     "label": "Defizit (IMF)",
     "status": "ok",
-    "seconds": 1.1
+    "seconds": 1.3
    },
    {
     "label": "CME XEURBI (EUR/Dollar Basis)",
     "status": "ok",
-    "seconds": 46.7
+    "seconds": 46
    },
    {
     "label": "USA/DE Zinskurve (EUR/Dollar)",
     "status": "ok",
-    "seconds": 11.4
+    "seconds": 10.5
    },
    {
     "label": "Länder-Zinskurven (JP/FR/AU/CN)",
     "status": "ok",
-    "seconds": 4.5
+    "seconds": 5
    },
    {
     "label": "USA Seite 1: Fed-Zielspanne + Defizit (MTS)",
     "status": "ok",
-    "seconds": 0.9
+    "seconds": 0.8
    },
    {
     "label": "USA Treasury Fälligkeiten (MSPD)",
     "status": "ok",
-    "seconds": 8.7
+    "seconds": 8.3
    },
    {
     "label": "Credit Vergabe (SLOOS, H.8, SKSI)",
     "status": "ok",
-    "seconds": 6.3
+    "seconds": 4.1
    },
    {
     "label": "Yield-Charts (abgeleitet)",
     "status": "ok",
-    "seconds": 0.1
+    "seconds": 0
    }
   ]
  },
@@ -850,5 +850,5 @@
   "fed": "ok",
   "fedDecisions": "ok"
  },
- "publicCheckedAt": "2027-01-01T22:12:23.567Z"
+ "publicCheckedAt": "2027-01-02T00:25:00.830Z"
 }

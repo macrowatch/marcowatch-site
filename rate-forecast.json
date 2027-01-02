@@ -1,6 +1,6 @@
 {
   "schema": "macrowatch-fed-meetings-v2",
-  "checkedAt": "2027-01-01T22:12:22.042Z",
+  "checkedAt": "2027-01-02T00:24:59.589Z",
   "calendarUrl": "https://www.federalreserve.gov/newsevents/pressreleases/monetary20261112a.htm",
   "source": "PredictionMarketsPicks",
   "attribution": "PredictionMarketsPicks (CC BY 4.0); Futures-Modell, Kalshi KXFEDDECISION, Polymarket.com und Polymarket US",
@@ -12,7 +12,7 @@
         {
           "id": "kalshi",
           "name": "Kalshi",
-          "day": "2027-01-01",
+          "day": "2027-01-02",
           "prob": {
             "cut": 0.9852216748768471,
             "hold": 8.374384236453201,
@@ -30,25 +30,25 @@
         {
           "id": "polymarket",
           "name": "Polymarket.com",
-          "day": "2027-01-01",
+          "day": "2027-01-02",
           "prob": {
-            "cut": 0.5970149253731343,
-            "hold": 7.462686567164178,
-            "hike": 91.94029850746269
+            "cut": 0.5961251862891207,
+            "hold": 7.451564828614009,
+            "hike": 91.95230998509687
           },
           "raw": {
             "CUT-25": 0.0025,
             "CUT-50": 0.0035,
             "HIKE-25": 0.915,
-            "HIKE-50": 0.009,
+            "HIKE-50": 0.0105,
             "HOLD": 0.075
           },
-          "rawTotal": 1.0050000000000001
+          "rawTotal": 1.0065
         },
         {
           "id": "polymarket_us",
           "name": "Polymarket US",
-          "day": "2027-01-01",
+          "day": "2027-01-02",
           "prob": {
             "cut": 0.9852216748768471,
             "hold": 8.374384236453201,
@@ -66,7 +66,7 @@
         {
           "id": "futures",
           "name": "CME Fed Funds Futures (Modell)",
-          "day": "2027-01-01",
+          "day": "2027-01-02",
           "prob": {
             "cut": 0,
             "hold": 12,
@@ -87,43 +87,43 @@
         {
           "id": "kalshi",
           "name": "Kalshi",
-          "day": "2027-01-01",
+          "day": "2027-01-02",
           "prob": {
-            "cut": 2.912621359223301,
-            "hold": 25.24271844660194,
-            "hike": 71.84466019417476
+            "cut": 2.9411764705882355,
+            "hold": 24.509803921568626,
+            "hike": 72.54901960784314
           },
           "raw": {
             "CUT-25": 0.025,
             "CUT-50": 0.005,
             "HIKE-25": 0.725,
             "HIKE-50": 0.015,
-            "HOLD": 0.26
+            "HOLD": 0.25
           },
-          "rawTotal": 1.03
+          "rawTotal": 1.02
         },
         {
           "id": "polymarket",
           "name": "Polymarket.com",
-          "day": "2027-01-01",
+          "day": "2027-01-02",
           "prob": {
-            "cut": 3.3983008495752127,
-            "hold": 24.987506246876563,
-            "hike": 71.61419290354823
+            "cut": 3.408521303258146,
+            "hold": 24.56140350877193,
+            "hike": 72.03007518796993
           },
           "raw": {
             "CUT-25": 0.0275,
             "CUT-50": 0.0065,
             "HIKE-25": 0.705,
-            "HIKE-50": 0.0115,
-            "HOLD": 0.25
+            "HIKE-50": 0.0135,
+            "HOLD": 0.245
           },
-          "rawTotal": 1.0005
+          "rawTotal": 0.9974999999999999
         },
         {
           "id": "polymarket_us",
           "name": "Polymarket US",
-          "day": "2027-01-01",
+          "day": "2027-01-02",
           "prob": {
             "cut": 4.878048780487805,
             "hold": 21.95121951219512,
@@ -141,7 +141,7 @@
         {
           "id": "futures",
           "name": "CME Fed Funds Futures (Modell)",
-          "day": "2027-01-01",
+          "day": "2027-01-02",
           "prob": {
             "cut": 0,
             "hold": 15.86,
@@ -162,43 +162,43 @@
         {
           "id": "kalshi",
           "name": "Kalshi",
-          "day": "2027-01-01",
+          "day": "2027-01-02",
           "prob": {
-            "cut": 9.900990099009901,
-            "hold": 48.01980198019802,
-            "hike": 42.079207920792086
+            "cut": 9.852216748768472,
+            "hold": 47.78325123152708,
+            "hike": 42.364532019704434
           },
           "raw": {
             "CUT-25": 0.075,
             "CUT-50": 0.025,
-            "HIKE-25": 0.395,
+            "HIKE-25": 0.4,
             "HIKE-50": 0.03,
             "HOLD": 0.485
           },
-          "rawTotal": 1.01
+          "rawTotal": 1.0150000000000001
         },
         {
           "id": "polymarket",
           "name": "Polymarket.com",
-          "day": "2027-01-01",
+          "day": "2027-01-02",
           "prob": {
-            "cut": 9.552538964303672,
-            "hold": 46.75716440422323,
-            "hike": 43.6902966314731
+            "cut": 9.362549800796813,
+            "hold": 46.31474103585658,
+            "hike": 44.322709163346616
           },
           "raw": {
             "CUT-25": 0.065,
-            "CUT-50": 0.03,
+            "CUT-50": 0.029,
             "HIKE-25": 0.405,
-            "HIKE-50": 0.0295,
+            "HIKE-50": 0.04,
             "HOLD": 0.465
           },
-          "rawTotal": 0.9944999999999999
+          "rawTotal": 1.004
         },
         {
           "id": "polymarket_us",
           "name": "Polymarket US",
-          "day": "2027-01-01",
+          "day": "2027-01-02",
           "prob": {
             "cut": 11.055276381909547,
             "hold": 44.723618090452256,
@@ -216,7 +216,7 @@
         {
           "id": "futures",
           "name": "CME Fed Funds Futures (Modell)",
-          "day": "2027-01-01",
+          "day": "2027-01-02",
           "prob": {
             "cut": 0,
             "hold": 52.14,
@@ -235,45 +235,27 @@
       "date": "2027-06-09",
       "venues": [
         {
-          "id": "kalshi",
-          "name": "Kalshi",
-          "day": "2027-01-01",
-          "prob": {
-            "cut": 8.415841584158416,
-            "hold": 47.524752475247524,
-            "hike": 44.05940594059406
-          },
-          "raw": {
-            "CUT-25": 0.065,
-            "CUT-50": 0.02,
-            "HIKE-25": 0.435,
-            "HIKE-50": 0.01,
-            "HOLD": 0.48
-          },
-          "rawTotal": 1.01
-        },
-        {
           "id": "polymarket",
           "name": "Polymarket.com",
-          "day": "2027-01-01",
+          "day": "2027-01-02",
           "prob": {
-            "cut": 7.078313253012049,
-            "hold": 49.6987951807229,
-            "hike": 43.22289156626506
+            "cut": 7.032418952618455,
+            "hold": 49.37655860349127,
+            "hike": 43.591022443890274
           },
           "raw": {
             "CUT-25": 0.05,
             "CUT-50": 0.0205,
             "HIKE-25": 0.42,
-            "HIKE-50": 0.0105,
+            "HIKE-50": 0.017,
             "HOLD": 0.495
           },
-          "rawTotal": 0.996
+          "rawTotal": 1.0025
         },
         {
           "id": "polymarket_us",
           "name": "Polymarket US",
-          "day": "2027-01-01",
+          "day": "2027-01-02",
           "prob": {
             "cut": 8.866995073891625,
             "hold": 47.78325123152708,
@@ -291,7 +273,7 @@
         {
           "id": "futures",
           "name": "CME Fed Funds Futures (Modell)",
-          "day": "2027-01-01",
+          "day": "2027-01-02",
           "prob": {
             "cut": 0,
             "hold": 51.43,
@@ -312,7 +294,7 @@
         {
           "id": "futures",
           "name": "CME Fed Funds Futures (Modell)",
-          "day": "2027-01-01",
+          "day": "2027-01-02",
           "prob": {
             "cut": 0,
             "hold": 78.57,
@@ -333,7 +315,7 @@
         {
           "id": "kalshi",
           "name": "Kalshi",
-          "day": "2027-01-01",
+          "day": "2027-01-02",
           "prob": {
             "cut": 15.942028985507244,
             "hold": 78.26086956521738,
@@ -351,7 +333,7 @@
         {
           "id": "futures",
           "name": "CME Fed Funds Futures (Modell)",
-          "day": "2027-01-01",
+          "day": "2027-01-02",
           "prob": {
             "cut": 0,
             "hold": 92,
@@ -372,7 +354,7 @@
         {
           "id": "futures",
           "name": "CME Fed Funds Futures (Modell)",
-          "day": "2027-01-01",
+          "day": "2027-01-02",
           "prob": {
             "cut": 23.080000000000002,
             "hold": 76.92,
